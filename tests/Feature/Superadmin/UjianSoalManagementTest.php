@@ -88,6 +88,39 @@ describe('Kelola Soal Ujian Index', function () {
         $response->assertViewHas('jumlahSoalPerSubIndikator');
         $response->assertViewHas('soalsBySubIndikatorId');
     });
+
+    it('orders ujian soal by sub jenis ujian urutan and sub indikator even if attached out of order', function () {
+        $jenis = JenisUjian::factory()->create(['nama_jenis_ujian' => 'SKD']);
+        $twk = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id, 'nama_sub_jenis_ujian' => 'TWK', 'urutan' => 1]);
+        $tkp = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id, 'nama_sub_jenis_ujian' => 'TKP', 'urutan' => 3]);
+
+        $indTwk = SubIndikator::create([
+            'sub_jenis_ujian_id' => $twk->id,
+            'jenis_ujian_id' => $jenis->id,
+            'nama_sub_indikator' => 'Pancasila',
+        ]);
+        $indTkp = SubIndikator::create([
+            'sub_jenis_ujian_id' => $tkp->id,
+            'jenis_ujian_id' => $jenis->id,
+            'nama_sub_indikator' => 'Pelayanan Publik',
+        ]);
+
+        $ujian = Ujian::factory()->create(['dibuat_oleh' => $this->superadmin->id]);
+        $ujian->jenisUjians()->attach($jenis->id);
+
+        $soalTkp = Soal::factory()->create(['sub_indikator_id' => $indTkp->id, 'soal' => 'Soal TKP dulu']);
+        $soalTwk = Soal::factory()->create(['sub_indikator_id' => $indTwk->id, 'soal' => 'Soal TWK belakangan']);
+
+        // TKP dimasukkan duluan (urutan 1), TWK belakangan (urutan 2)
+        $ujian->ujianSoals()->create(['soal_id' => $soalTkp->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 1]);
+        $ujian->ujianSoals()->create(['soal_id' => $soalTwk->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 2]);
+
+        $response = $this->get(route('superadmin.ujian.soal.index', ['ujian' => $ujian, 'jenis_ujian_id' => $jenis->id]));
+        $response->assertSuccessful();
+
+        $orderedSoalIds = $response->viewData('ujianSoals')->pluck('soal_id')->all();
+        expect($orderedSoalIds)->toBe([$soalTwk->id, $soalTkp->id]);
+    });
 });
 
 describe('Import Soal Excel per Sub Indikator', function () {
@@ -385,6 +418,51 @@ describe('Bank Soal Lengkap & Tarik dari Ujian Lain', function () {
         $ujianSoal = $targetUjian->ujianSoals()->where('soal_id', $soal->id)->firstOrFail();
         $detachRes = $this->delete(route('pembuat-soal.ujian.soal.detach', ['ujian' => $targetUjian, 'ujianSoal' => $ujianSoal->id]));
         $detachRes->assertRedirect(route('pembuat-soal.ujian.soal.index', ['ujian' => $targetUjian, 'jenis_ujian_id' => $jenis->id]));
+    });
+
+    it('orders ujian soal by sub jenis ujian and sub indikator for pembuat_soal role', function () {
+        $level = \App\Models\UserLevel::firstOrCreate(
+            ['slug' => 'pembuat_soal'],
+            ['nama' => 'Pembuat Soal', 'is_active' => true, 'permissions' => ['*']]
+        );
+        $pembuatSoal = User::factory()->create([
+            'is_superadmin' => false,
+            'user_level_id' => $level->id,
+            'is_active' => true,
+        ]);
+        $this->actingAs($pembuatSoal);
+
+        $jenis = JenisUjian::factory()->create(['nama_jenis_ujian' => 'SKD']);
+        $twk = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id, 'nama_sub_jenis_ujian' => 'TWK', 'urutan' => 1]);
+        $tkp = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id, 'nama_sub_jenis_ujian' => 'TKP', 'urutan' => 3]);
+
+        $indTwk = SubIndikator::create([
+            'sub_jenis_ujian_id' => $twk->id,
+            'jenis_ujian_id' => $jenis->id,
+            'nama_sub_indikator' => 'Pancasila',
+        ]);
+        $indTkp = SubIndikator::create([
+            'sub_jenis_ujian_id' => $tkp->id,
+            'jenis_ujian_id' => $jenis->id,
+            'nama_sub_indikator' => 'Pelayanan Publik',
+        ]);
+
+        $ujian = Ujian::factory()->create(['dibuat_oleh' => $pembuatSoal->id]);
+        $ujian->jenisUjians()->attach($jenis->id);
+
+        $soalTkp = Soal::factory()->create(['sub_indikator_id' => $indTkp->id, 'soal' => 'Soal TKP dulu']);
+        $soalTwk = Soal::factory()->create(['sub_indikator_id' => $indTwk->id, 'soal' => 'Soal TWK belakangan']);
+
+        $ujian->ujianSoals()->create(['soal_id' => $soalTkp->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 1]);
+        $ujian->ujianSoals()->create(['soal_id' => $soalTwk->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 2]);
+
+        $indexRes = $this->get(route('pembuat-soal.ujian.soal.index', ['ujian' => $ujian, 'jenis_ujian_id' => $jenis->id]));
+        $indexRes->assertSuccessful();
+        expect($indexRes->viewData('ujianSoals')->pluck('soal_id')->all())->toBe([$soalTwk->id, $soalTkp->id]);
+
+        $finalisasiRes = $this->get(route('pembuat-soal.ujian.soal.finalisasi', ['ujian' => $ujian, 'jenis_ujian_id' => $jenis->id]));
+        $finalisasiRes->assertSuccessful();
+        expect($finalisasiRes->viewData('ujianSoalsPerSubIndikator')->keys()->all())->toBe(['Pancasila', 'Pelayanan Publik']);
     });
 });
 

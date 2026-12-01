@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 class UjianSoal extends Model
 {
@@ -40,5 +41,32 @@ class UjianSoal extends Model
     public function jenisUjian(): BelongsTo
     {
         return $this->belongsTo(JenisUjian::class, 'jenis_ujian_id');
+    }
+
+    /**
+     * Urutkan koleksi UjianSoal berdasarkan Sub Jenis Ujian (urutan, id),
+     * Sub Indikator (id), lalu urutan & id butir soal.
+     *
+     * @param  Collection<int, self>  $ujianSoals
+     * @return Collection<int, self>
+     */
+    public static function sortBySubJenisAndIndikator(Collection $ujianSoals): Collection
+    {
+        if ($ujianSoals->contains(fn (self $item) => $item->exists && ! $item->relationLoaded('soal'))) {
+            $ujianSoals->load('soal.subIndikator.subJenisUjian');
+        }
+
+        return $ujianSoals->sortBy(function (self $item): array {
+            $subIndikator = $item->soal?->subIndikator;
+            $subJenis = $subIndikator?->subJenisUjian;
+
+            return [
+                $subJenis?->urutan ?? PHP_INT_MAX,
+                $subJenis?->id ?? PHP_INT_MAX,
+                $subIndikator?->id ?? PHP_INT_MAX,
+                $item->urutan ?? PHP_INT_MAX,
+                $item->id ?? PHP_INT_MAX,
+            ];
+        })->values();
     }
 }

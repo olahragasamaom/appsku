@@ -59,13 +59,15 @@ class UjianSoalController extends Controller
 
         $activeJenisId = (int) $request->input('jenis_ujian_id', $jenisUjians->first()?->id);
 
-        // Semua soal yang sudah masuk ke ujian pada jenis ujian aktif
+        // Semua soal yang sudah masuk ke ujian pada jenis ujian aktif, diurutkan berdasarkan sub jenis ujian -> sub indikator -> urutan
         $ujianSoals = $ujian->ujianSoals()
             ->with('soal.subIndikator.subJenisUjian')
             ->when($activeJenisId, fn ($query) => $query->where('jenis_ujian_id', $activeJenisId))
             ->orderBy('urutan')
             ->orderBy('id')
             ->get();
+
+        $ujianSoals = UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
 
         // Kelompokkan soal yang sudah masuk per sub_indikator_id (untuk badge & daftar soal collapsible)
         $soalsBySubIndikatorId = $ujianSoals
@@ -78,7 +80,10 @@ class UjianSoalController extends Controller
         // Ambil struktur sub jenis + sub indikator dari jenis ujian aktif
         $subIndikatorGroups = collect();
         if ($activeJenisId) {
-            $subIndikatorGroups = JenisUjian::with(['subJenisUjian.subIndikator'])
+            $subIndikatorGroups = JenisUjian::with([
+                'subJenisUjian' => fn ($q) => $q->orderBy('urutan')->orderBy('id'),
+                'subJenisUjian.subIndikator' => fn ($q) => $q->orderBy('id'),
+            ])
                 ->find($activeJenisId)
                 ?->subJenisUjian ?? collect();
         }
@@ -329,6 +334,8 @@ class UjianSoalController extends Controller
             ->orderBy('id')
             ->get();
 
+        $ujianSoals = UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
+
         $ujianSoalsPerSubIndikator = $ujianSoals
             ->groupBy(fn ($ujianSoal) => $ujianSoal->soal?->subIndikator?->nama_sub_indikator ?? 'Tanpa Sub Indikator');
 
@@ -481,6 +488,8 @@ class UjianSoalController extends Controller
             ->orderBy('id')
             ->get();
 
+        $ujianSoals = UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
+
         return view('superadmin.ujian.soal.cetak', compact('ujian', 'ujianSoals'));
     }
 
@@ -500,20 +509,23 @@ class UjianSoalController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         $query = Soal::query()
+            ->select('panritta_soal.*')
+            ->leftJoin('panritta_sub_indikator', 'panritta_soal.sub_indikator_id', '=', 'panritta_sub_indikator.id')
+            ->leftJoin('panritta_sub_jenis_ujian', 'panritta_sub_indikator.sub_jenis_ujian_id', '=', 'panritta_sub_jenis_ujian.id')
             ->with(['subIndikator.subJenisUjian', 'ujianSoals'])
             ->whereHas('subIndikator.subJenisUjian', fn ($q) => $q->where('jenis_ujian_id', $jenisUjianId))
-            ->whereNotIn('id', $existingSoalIds)
+            ->whereNotIn('panritta_soal.id', $existingSoalIds)
             ->when($filterUjianId > 0, fn ($q) => $q->whereHas('ujianSoals', fn ($uq) => $uq->where('ujian_id', $filterUjianId)))
             ->when($filterSubJenisId > 0, fn ($q) => $q->whereHas('subIndikator', fn ($sq) => $sq->where('sub_jenis_ujian_id', $filterSubJenisId)))
-            ->when($filterSubIndikatorId > 0, fn ($q) => $q->where('sub_indikator_id', $filterSubIndikatorId))
+            ->when($filterSubIndikatorId > 0, fn ($q) => $q->where('panritta_soal.sub_indikator_id', $filterSubIndikatorId))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($subQuery) use ($search) {
-                    $subQuery->where('soal', 'like', "%{$search}%")
-                        ->orWhere('opsi_a', 'like', "%{$search}%")
-                        ->orWhere('opsi_b', 'like', "%{$search}%")
-                        ->orWhere('opsi_c', 'like', "%{$search}%")
-                        ->orWhere('opsi_d', 'like', "%{$search}%")
-                        ->orWhere('opsi_e', 'like', "%{$search}%");
+                    $subQuery->where('panritta_soal.soal', 'like', "%{$search}%")
+                        ->orWhere('panritta_soal.opsi_a', 'like', "%{$search}%")
+                        ->orWhere('panritta_soal.opsi_b', 'like', "%{$search}%")
+                        ->orWhere('panritta_soal.opsi_c', 'like', "%{$search}%")
+                        ->orWhere('panritta_soal.opsi_d', 'like', "%{$search}%")
+                        ->orWhere('panritta_soal.opsi_e', 'like', "%{$search}%");
                 });
             });
 
@@ -528,7 +540,11 @@ class UjianSoalController extends Controller
             return $formulaRenderer->render(Str::limit($plain, $limit));
         };
 
-        $soals = $query->latest()
+        $soals = $query
+            ->orderByRaw('COALESCE(panritta_sub_jenis_ujian.urutan, 999999) asc')
+            ->orderByRaw('COALESCE(panritta_sub_jenis_ujian.id, 999999) asc')
+            ->orderByRaw('COALESCE(panritta_sub_indikator.id, 999999) asc')
+            ->orderBy('panritta_soal.id', 'asc')
             ->limit(500)
             ->get()
             ->map(fn (Soal $soal) => [

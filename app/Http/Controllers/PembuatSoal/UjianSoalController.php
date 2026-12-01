@@ -23,7 +23,17 @@ class UjianSoalController extends SuperadminUjianSoalController
 
     public function create(Request $request, Ujian $ujian): View
     {
-        $soalOptions = Soal::orderBy('created_at', 'desc')->get();
+        $this->authorizeUjian($ujian);
+
+        $soalOptions = Soal::query()
+            ->select('panritta_soal.*')
+            ->leftJoin('panritta_sub_indikator', 'panritta_soal.sub_indikator_id', '=', 'panritta_sub_indikator.id')
+            ->leftJoin('panritta_sub_jenis_ujian', 'panritta_sub_indikator.sub_jenis_ujian_id', '=', 'panritta_sub_jenis_ujian.id')
+            ->orderByRaw('COALESCE(panritta_sub_jenis_ujian.urutan, 999999) asc')
+            ->orderByRaw('COALESCE(panritta_sub_jenis_ujian.id, 999999) asc')
+            ->orderByRaw('COALESCE(panritta_sub_indikator.id, 999999) asc')
+            ->orderBy('panritta_soal.id', 'asc')
+            ->get();
 
         return view('pembuat-soal.ujian.soal.create', [
             'ujian' => $ujian,

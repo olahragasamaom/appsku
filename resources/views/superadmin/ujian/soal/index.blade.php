@@ -32,7 +32,15 @@
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h10M4 18h10"/></svg>
                 Finalisasi &amp; Urutkan
             </a>
-            <a href="{{ route($routePrefix . '.ujian.edit', $ujian) }}" class="btn btn-secondary">Kembali ke Ujian</a>
+          <a href="{{ route($routePrefix . '.ujian.soal.cetak', $ujian) }}" target="_blank" class="btn btn-secondary btn-sm flex items-center gap-1.5" title="Cetak Seluruh Soal &amp; Kunci Jawaban">
+                        <svg class="w-4 h-4 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        <span>Cetak Soal &amp; Jawaban</span>
+                    </a>
+                    <button type="button" @click="$dispatch('open-bank-soal')" class="btn btn-primary btn-sm">
+                        Pilih dari Bank Soal
+                    </button>
         </div>
     </div>
 @endsection
@@ -244,15 +252,7 @@
                     </button>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
-                    <a href="{{ route($routePrefix . '.ujian.soal.cetak', $ujian) }}" target="_blank" class="btn btn-secondary btn-sm flex items-center gap-1.5" title="Cetak Seluruh Soal &amp; Kunci Jawaban">
-                        <svg class="w-4 h-4 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                        </svg>
-                        <span>Cetak Soal &amp; Jawaban</span>
-                    </a>
-                    <button type="button" @click="$dispatch('open-bank-soal')" class="btn btn-primary btn-sm">
-                        Pilih dari Bank Soal
-                    </button>
+                    
                 </div>
             </div>
 

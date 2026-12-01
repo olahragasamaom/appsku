@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
+use App\Models\UjianSoal;
 use Illuminate\Support\Collection;
 
 class RandomSoalService
@@ -17,7 +18,7 @@ class RandomSoalService
     public function generateSoalOrderForUjian(Ujian $ujian): array
     {
         $ujianSoals = $ujian->ujianSoals()
-            ->with('soal.subIndikator')
+            ->with('soal.subIndikator.subJenisUjian')
             ->orderBy('urutan')
             ->orderBy('id')
             ->get();
@@ -25,6 +26,8 @@ class RandomSoalService
         if ($ujianSoals->isEmpty()) {
             return [];
         }
+
+        $ujianSoals = UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
 
         // Kelompokkan soal berdasarkan kombinasi sub_jenis_ujian_id dan sub_indikator_id
         // Collection::groupBy mempertahankan urutan kemunculan grup sesuai urutan soal
@@ -115,7 +118,7 @@ class RandomSoalService
     public function reorderSoalsByList(Collection $ujianSoals, ?array $soalOrder): Collection
     {
         if (empty($soalOrder)) {
-            return $ujianSoals->sortBy(['urutan', 'id']);
+            return UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
         }
 
         $ujianSoalMap = $ujianSoals->keyBy('id');

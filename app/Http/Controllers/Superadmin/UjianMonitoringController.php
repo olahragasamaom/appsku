@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Superadmin;
 use App\Exports\UjianRankingExport;
 use App\Http\Controllers\Controller;
 use App\Models\Ujian;
+use App\Models\UjianSoal;
 use App\Services\Ujian\UjianScoringService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -118,6 +119,8 @@ class UjianMonitoringController extends Controller
             ->orderBy('id')
             ->get();
 
+        $ujianSoals = UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
+
         $jawabanMap = $ujianPeserta->jawaban->keyBy('ujian_soal_id');
         $breakdown = $this->scoring->breakdownPerJenis($ujianPeserta);
 
@@ -141,6 +144,8 @@ class UjianMonitoringController extends Controller
             ->orderBy('urutan')
             ->orderBy('id')
             ->get();
+
+        $ujianSoals = UjianSoal::sortBySubJenisAndIndikator($ujianSoals);
 
         return view('superadmin.ujian.monitoring.simulasi', compact('ujian', 'ujianSoals'));
     }
