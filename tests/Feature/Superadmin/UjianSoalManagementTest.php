@@ -86,6 +86,7 @@ describe('Kelola Soal Ujian Index', function () {
         $response->assertViewHas('subIndikatorGroups');
         $response->assertViewHas('ujianSoalsPerSubIndikator');
         $response->assertViewHas('jumlahSoalPerSubIndikator');
+        $response->assertViewHas('soalsBySubIndikatorId');
     });
 });
 
@@ -254,6 +255,136 @@ describe('Bank Soal Options', function () {
 
         expect($ids)->toContain($available->id);
         expect($ids)->not->toContain($attached->id);
+    });
+});
+
+describe('Bank Soal Lengkap & Tarik dari Ujian Lain', function () {
+    it('returns bank soal with filter metadata and filters by other exam, sub jenis, sub indikator, and search', function () {
+        $jenis = JenisUjian::factory()->create();
+        $subJenis1 = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id, 'nama_sub_jenis_ujian' => 'TWK']);
+        $subJenis2 = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id, 'nama_sub_jenis_ujian' => 'TIU']);
+
+        $subInd1 = SubIndikator::factory()->create([
+            'jenis_ujian_id' => $jenis->id,
+            'sub_jenis_ujian_id' => $subJenis1->id,
+            'nama_sub_indikator' => 'Pancasila',
+        ]);
+        $subInd2 = SubIndikator::factory()->create([
+            'jenis_ujian_id' => $jenis->id,
+            'sub_jenis_ujian_id' => $subJenis2->id,
+            'nama_sub_indikator' => 'Silogisme',
+        ]);
+
+        $targetUjian = Ujian::factory()->create(['dibuat_oleh' => $this->superadmin->id, 'jumlah_soal' => 20]);
+        $targetUjian->jenisUjians()->attach($jenis->id);
+
+        $sourceUjian = Ujian::factory()->create(['dibuat_oleh' => $this->superadmin->id, 'nama_ujian' => 'Tryout Batch 1']);
+        $sourceUjian->jenisUjians()->attach($jenis->id);
+
+        $alreadyAttached = Soal::factory()->create(['sub_indikator_id' => $subInd1->id, 'soal' => 'Soal sudah ada']);
+        $targetUjian->ujianSoals()->create(['soal_id' => $alreadyAttached->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 1]);
+
+        $soalInSourceUjian = Soal::factory()->create(['sub_indikator_id' => $subInd1->id, 'soal' => 'Soal dari ujian lain Pancasila']);
+        $sourceUjian->ujianSoals()->create(['soal_id' => $soalInSourceUjian->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 1]);
+
+        $soalOnlyInBank = Soal::factory()->create(['sub_indikator_id' => $subInd2->id, 'soal' => 'Soal silogisme khusus bank']);
+
+        // 1. All available bank soal
+        $resAll = $this->getJson(route('superadmin.ujian.soal.bank-lengkap', [
+            'ujian' => $targetUjian,
+            'jenis_ujian_id' => $jenis->id,
+        ]));
+        $resAll->assertSuccessful();
+        $resAll->assertJsonStructure(['soals', 'total_matching', 'remaining_slots', 'ujians', 'sub_jenis', 'sub_indikators']);
+        $allIds = collect($resAll->json('soals'))->pluck('id');
+        expect($allIds)->toContain($soalInSourceUjian->id, $soalOnlyInBank->id);
+        expect($allIds)->not->toContain($alreadyAttached->id);
+        expect($resAll->json('remaining_slots'))->toBe(19);
+        expect(collect($resAll->json('ujians'))->pluck('id'))->toContain($sourceUjian->id);
+
+        // 2. Filter by source exam
+        $resExam = $this->getJson(route('superadmin.ujian.soal.bank-lengkap', [
+            'ujian' => $targetUjian,
+            'jenis_ujian_id' => $jenis->id,
+            'ujian_id' => $sourceUjian->id,
+        ]));
+        $resExam->assertSuccessful();
+        $examIds = collect($resExam->json('soals'))->pluck('id');
+        expect($examIds)->toContain($soalInSourceUjian->id);
+        expect($examIds)->not->toContain($soalOnlyInBank->id);
+
+        // 3. Filter by sub jenis ujian
+        $resSubJenis = $this->getJson(route('superadmin.ujian.soal.bank-lengkap', [
+            'ujian' => $targetUjian,
+            'jenis_ujian_id' => $jenis->id,
+            'sub_jenis_id' => $subJenis2->id,
+        ]));
+        $resSubJenis->assertSuccessful();
+        expect(collect($resSubJenis->json('soals'))->pluck('id'))->toContain($soalOnlyInBank->id)->not->toContain($soalInSourceUjian->id);
+
+        // 4. Filter by sub indikator & search
+        $resSearch = $this->getJson(route('superadmin.ujian.soal.bank-lengkap', [
+            'ujian' => $targetUjian,
+            'jenis_ujian_id' => $jenis->id,
+            'sub_indikator_id' => $subInd1->id,
+            'search' => 'Pancasila',
+        ]));
+        $resSearch->assertSuccessful();
+        expect(collect($resSearch->json('soals'))->pluck('id'))->toContain($soalInSourceUjian->id)->not->toContain($soalOnlyInBank->id);
+    });
+
+    it('works identically for pembuat_soal role and redirects back to pembuat-soal routes', function () {
+        $level = \App\Models\UserLevel::firstOrCreate(
+            ['slug' => 'pembuat_soal'],
+            ['nama' => 'Pembuat Soal', 'is_active' => true, 'permissions' => ['*']]
+        );
+        $pembuatSoal = User::factory()->create([
+            'is_superadmin' => false,
+            'user_level_id' => $level->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($pembuatSoal);
+
+        $jenis = JenisUjian::factory()->create();
+        $subJenis = SubJenisUjian::factory()->create(['jenis_ujian_id' => $jenis->id]);
+        $subInd = SubIndikator::factory()->create([
+            'jenis_ujian_id' => $jenis->id,
+            'sub_jenis_ujian_id' => $subJenis->id,
+            'nama_sub_indikator' => 'Integritas',
+        ]);
+
+        $targetUjian = Ujian::factory()->create(['dibuat_oleh' => $pembuatSoal->id, 'jumlah_soal' => 10]);
+        $targetUjian->jenisUjians()->attach($jenis->id);
+
+        $sourceUjian = Ujian::factory()->create(['dibuat_oleh' => $pembuatSoal->id]);
+        $sourceUjian->jenisUjians()->attach($jenis->id);
+
+        $soal = Soal::factory()->create(['sub_indikator_id' => $subInd->id, 'soal' => 'Soal Pembuat Soal']);
+        $sourceUjian->ujianSoals()->create(['soal_id' => $soal->id, 'jenis_ujian_id' => $jenis->id, 'urutan' => 1]);
+
+        $indexRes = $this->get(route('pembuat-soal.ujian.soal.index', ['ujian' => $targetUjian, 'jenis_ujian_id' => $jenis->id]));
+        $indexRes->assertSuccessful();
+        $indexRes->assertSee('Integritas');
+        $indexRes->assertSee('Lihat Soal');
+
+        $bankRes = $this->getJson(route('pembuat-soal.ujian.soal.bank-lengkap', [
+            'ujian' => $targetUjian,
+            'jenis_ujian_id' => $jenis->id,
+            'ujian_id' => $sourceUjian->id,
+        ]));
+        $bankRes->assertSuccessful();
+        expect(collect($bankRes->json('soals'))->pluck('id'))->toContain($soal->id);
+
+        $attachRes = $this->post(route('pembuat-soal.ujian.soal.attach', $targetUjian), [
+            'jenis_ujian_id' => $jenis->id,
+            'soal_id' => [$soal->id],
+        ]);
+        $attachRes->assertRedirect(route('pembuat-soal.ujian.soal.index', ['ujian' => $targetUjian, 'jenis_ujian_id' => $jenis->id]));
+
+        $ujianSoal = $targetUjian->ujianSoals()->where('soal_id', $soal->id)->firstOrFail();
+        $detachRes = $this->delete(route('pembuat-soal.ujian.soal.detach', ['ujian' => $targetUjian, 'ujianSoal' => $ujianSoal->id]));
+        $detachRes->assertRedirect(route('pembuat-soal.ujian.soal.index', ['ujian' => $targetUjian, 'jenis_ujian_id' => $jenis->id]));
     });
 });
 

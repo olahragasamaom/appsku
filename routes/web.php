@@ -643,6 +643,7 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
         Route::get('ujian/{ujian}/soal/cetak', [UjianSoalController::class, 'cetak'])->name('ujian.soal.cetak');
         Route::get('ujian/{ujian}/remaining', [UjianSoalController::class, 'remaining'])->name('ujian.soal.remaining');
         Route::get('ujian/{ujian}/bank-soal-options', [UjianSoalController::class, 'bankSoalOptions'])->name('ujian.soal.bank-options');
+        Route::get('ujian/{ujian}/bank-soal-lengkap', [UjianSoalController::class, 'bankSoalLengkap'])->name('ujian.soal.bank-lengkap');
         Route::post('ujian/{ujian}/soal/attach', [UjianSoalController::class, 'attach'])->name('ujian.soal.attach');
         Route::post('ujian/{ujian}/soal/reorder', [UjianSoalController::class, 'reorder'])->name('ujian.soal.reorder');
         Route::get('ujian/{ujian}/finalisasi', [UjianSoalController::class, 'finalisasi'])->name('ujian.soal.finalisasi');
@@ -893,6 +894,7 @@ Route::prefix('pembuat-soal')->name('pembuat-soal.')->group(function () {
         Route::get('ujian/{ujian}/soal/cetak', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'cetak'])->name('ujian.soal.cetak');
         Route::get('ujian/{ujian}/remaining', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'remaining'])->name('ujian.soal.remaining');
         Route::get('ujian/{ujian}/bank-soal-options', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'bankSoalOptions'])->name('ujian.soal.bank-options');
+        Route::get('ujian/{ujian}/bank-soal-lengkap', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'bankSoalLengkap'])->name('ujian.soal.bank-lengkap');
         Route::post('ujian/{ujian}/soal', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'store'])->name('ujian.soal.store');
         Route::post('ujian/{ujian}/soal/attach', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'attach'])->name('ujian.soal.attach');
         Route::delete('ujian/{ujian}/soal/{ujianSoal}', [App\Http\Controllers\PembuatSoal\UjianSoalController::class, 'detach'])->name('ujian.soal.detach');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Superadmin\UjianSoalController as SuperadminUjianSoalCo
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\UjianSoal;
+use App\Services\FormulaRenderer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,17 +38,44 @@ class UjianSoalController extends SuperadminUjianSoalController
 
     public function detach(Ujian $ujian, UjianSoal $ujianSoal): RedirectResponse
     {
+        $this->authorizeUjian($ujian);
+
         return parent::detach($ujian, $ujianSoal);
     }
 
     public function attach(Request $request, Ujian $ujian): RedirectResponse
     {
+        $this->authorizeUjian($ujian);
+
         return parent::attach($request, $ujian);
     }
 
     public function import(Request $request, Ujian $ujian): RedirectResponse
     {
+        $this->authorizeUjian($ujian);
+
         return parent::importExcel($request, $ujian);
+    }
+
+    public function cetak(Ujian $ujian): View
+    {
+        $this->authorizeUjian($ujian);
+
+        return parent::cetak($ujian);
+    }
+
+    public function remaining(Ujian $ujian): JsonResponse
+    {
+        $this->authorizeUjian($ujian);
+
+        return parent::remaining($ujian);
+    }
+
+    public function bankSoalOptions(Request $request, Ujian $ujian): JsonResponse
+    {
+        $this->authorizeUjian($ujian);
+
+        return parent::bankSoalOptions($request, $ujian);
     }
 
     public function finalisasi(Request $request, Ujian $ujian): View
@@ -66,6 +94,13 @@ class UjianSoalController extends SuperadminUjianSoalController
         $this->authorizeUjian($ujian);
 
         return parent::reorder($request, $ujian);
+    }
+
+    public function bankSoalLengkap(Request $request, Ujian $ujian, FormulaRenderer $formulaRenderer): JsonResponse
+    {
+        $this->authorizeUjian($ujian);
+
+        return parent::bankSoalLengkap($request, $ujian, $formulaRenderer);
     }
 
     public function finalize(Ujian $ujian): RedirectResponse
@@ -88,6 +123,11 @@ class UjianSoalController extends SuperadminUjianSoalController
         return redirect()
             ->route('pembuat-soal.ujian.soal.finalisasi', $ujian)
             ->with('success', 'Finalisasi ujian dibatalkan.');
+    }
+
+    protected function soalIndexRouteName(): string
+    {
+        return 'pembuat-soal.ujian.soal.index';
     }
 
     private function authorizeUjian(Ujian $ujian): void

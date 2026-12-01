@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * MODEL: Soal (Butir Soal)
@@ -105,6 +106,11 @@ class Soal extends Model
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_updated_by');
+    }
+
+    public function ujianSoals(): HasMany
+    {
+        return $this->hasMany(UjianSoal::class, 'soal_id');
     }
 
     public function hasImages(): bool

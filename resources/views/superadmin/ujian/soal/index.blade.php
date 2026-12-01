@@ -84,43 +84,134 @@
                             </button>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                        <div class="space-y-2.5">
                             @foreach($subJenis->subIndikator as $indikator)
-                                @php $jumlahDiSubIndikator = $jumlahSoalPerSubIndikator[$indikator->id] ?? 0; @endphp
-                                <div class="border rounded-lg py-2.5 px-4 flex items-center justify-between gap-3 shadow-sm transition-colors group {{ $jumlahDiSubIndikator === 0 ? 'border-danger-200 bg-danger-50 hover:border-danger-300' : 'border-secondary-200 bg-white hover:border-primary-300' }}">
-                                    <p class="text-sm font-medium flex-1 truncate {{ $jumlahDiSubIndikator === 0 ? 'text-danger-700' : 'text-secondary-800' }}" title="{{ $indikator->nama_sub_indikator }}">{{ $indikator->nama_sub_indikator }}</p>
-                                    
-                                    <div class="flex items-center gap-1 flex-shrink-0">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold mr-2 {{ $jumlahDiSubIndikator === 0 ? 'bg-danger-100 text-danger-700' : 'bg-primary-50 text-primary-700' }}">
-                                            {{ $jumlahDiSubIndikator }} soal
-                                        </span>
-                                        
-                                        <a href="{{ route($routePrefix . '.soal.create', ['sub_indikator_id' => $indikator->id, 'ujian_id' => $ujian->id]) }}"
-                                           class="p-1.5 text-secondary-400 hover:text-primary-600 hover:bg-primary-50 rounded-md transition-colors"
-                                           title="Tambah Soal Manual">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                        </a>
-                                        
-                                        <button type="button"
-                                                @click="$dispatch('open-import-soal', {
-                                                    subIndikatorId: {{ $indikator->id }},
-                                                    subIndikatorNama: '{{ addslashes($indikator->nama_sub_indikator) }}',
-                                                    subJenisUjianId: {{ $subJenis->id }}
-                                                })"
-                                                class="p-1.5 text-secondary-400 hover:text-primary-600 hover:bg-primary-50 rounded-md transition-colors"
-                                                title="Import Soal dari Excel">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                                        </button>
+                                @php
+                                    $soalsDiSubIndikator = $soalsBySubIndikatorId[$indikator->id] ?? collect();
+                                    $jumlahDiSubIndikator = $jumlahSoalPerSubIndikator[$indikator->id] ?? $soalsDiSubIndikator->count();
+                                @endphp
+                                <div x-data="{ open: false }"
+                                     class="border border-secondary-200 bg-white rounded-lg overflow-hidden shadow-xs transition-colors">
+                                    {{-- Baris Header Sub Indikator (1 data 1 baris) --}}
+                                    <div class="py-3 px-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                        <div @click="open = !open; if (open) $nextTick(() => window.renderMathFormulas?.())"
+                                             class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer select-none">
+                                            <span class="w-7 h-7 rounded-md bg-secondary-100 text-secondary-600 flex items-center justify-center flex-shrink-0 transition-colors">
+                                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                                </svg>
+                                            </span>
+                                            <p class="text-sm font-semibold text-secondary-800">
+                                                {{ $indikator->nama_sub_indikator }}
+                                            </p>
+                                        </div>
+
+                                        <div class="flex items-center gap-1.5 flex-shrink-0 flex-wrap">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $jumlahDiSubIndikator > 0 ? 'bg-primary-50 text-primary-700' : '' }}"
+                                                  @if($jumlahDiSubIndikator === 0) style="background-color: #fff1f2; color: #e11d48;" @endif>
+                                                {{ $jumlahDiSubIndikator }} soal
+                                            </span>
+
+                                            <button type="button"
+                                                    @click="open = !open; if (open) $nextTick(() => window.renderMathFormulas?.())"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border border-secondary-200 bg-secondary-50 text-secondary-700 hover:bg-secondary-100 transition-colors"
+                                                    title="Tampilkan atau sembunyikan daftar soal">
+                                                <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                                </svg>
+                                                <span x-text="open ? 'Tutup Soal' : 'Lihat Soal'"></span>
+                                            </button>
+
+                                            <a href="{{ route($routePrefix . '.soal.create', ['sub_indikator_id' => $indikator->id, 'ujian_id' => $ujian->id]) }}"
+                                               class="p-1.5 text-secondary-500 hover:text-primary-600 hover:bg-primary-50 rounded-md transition-colors"
+                                               title="Tambah Soal Manual">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                            </a>
+
+                                            <button type="button"
+                                                    @click="$dispatch('open-import-soal', {
+                                                        subIndikatorId: {{ $indikator->id }},
+                                                        subIndikatorNama: '{{ addslashes($indikator->nama_sub_indikator) }}',
+                                                        subJenisUjianId: {{ $subJenis->id }}
+                                                    })"
+                                                    class="p-1.5 text-secondary-500 hover:text-primary-600 hover:bg-primary-50 rounded-md transition-colors"
+                                                    title="Import Soal dari Excel">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Collapse Body: Daftar Soal Sub Indikator --}}
+                                    <div x-show="open" x-cloak x-transition class="border-t border-secondary-200 bg-secondary-50/60 px-4 py-3">
+                                        @if($soalsDiSubIndikator->isEmpty())
+                                            <div class="text-xs text-secondary-500 py-2 flex flex-wrap items-center justify-between gap-2">
+                                                <span>Belum ada soal pada sub indikator <strong>{{ $indikator->nama_sub_indikator }}</strong> di ujian ini.</span>
+                                                <a href="{{ route($routePrefix . '.soal.create', ['sub_indikator_id' => $indikator->id, 'ujian_id' => $ujian->id]) }}"
+                                                   class="text-primary-600 hover:text-primary-700 font-medium underline">
+                                                    + Tambah Soal Manual
+                                                </a>
+                                            </div>
+                                        @else
+                                            <div class="divide-y divide-secondary-200 bg-white rounded-lg border border-secondary-200">
+                                                @foreach($soalsDiSubIndikator as $ujianSoalItem)
+                                                    @php $soalItem = $ujianSoalItem->soal; @endphp
+                                                    <div class="p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-secondary-50/70 transition-colors">
+                                                        <div class="flex items-start gap-3 flex-1 min-w-0">
+                                                            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-primary-50 text-primary-700 border border-primary-200 text-xs font-bold flex items-center justify-center mt-0.5">
+                                                                {{ $loop->iteration }}
+                                                            </span>
+                                                            <div class="flex-1 min-w-0">
+                                                                <div class="soal-preview-cell text-sm text-secondary-800 leading-relaxed">
+                                                                    {!! app('App\Services\FormulaRenderer')->render($soalItem?->soal ?? '') !!}
+                                                                </div>
+                                                                @if($soalItem && ($soalItem->hasImages() || $soalItem->gambar_soal))
+                                                                    <span class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                                        Soal bergambar
+                                                                    </span>
+                                                                @endif
+                                                            </div>
+                                                        </div>
+                                                        @if($soalItem)
+                                                            <div class="flex items-center justify-end gap-1.5 flex-shrink-0">
+                                                                <a href="{{ route($routePrefix . '.soal.edit', $soalItem) }}?ujian_id={{ $ujian->id }}" class="btn btn-ghost btn-sm" title="Edit Soal">
+                                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                                                    </svg>
+                                                                </a>
+                                                                <button type="button"
+                                                                        @click="$dispatch('confirm-dialog', {
+                                                                            title: 'Hapus Soal dari Ujian',
+                                                                            message: 'Hapus soal ini dari ujian? Soal tetap ada di bank soal.',
+                                                                            confirmText: 'Ya, Hapus',
+                                                                            type: 'danger',
+                                                                            formAction: '{{ route($routePrefix . '.ujian.soal.detach', ['ujian' => $ujian, 'ujianSoal' => $ujianSoalItem->id]) }}',
+                                                                            method: 'DELETE'
+                                                                        })"
+                                                                        class="btn btn-ghost btn-sm text-danger-600"
+                                                                        title="Hapus dari Ujian">
+                                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                                    </svg>
+                                                                </button>
+                                                                <a href="{{ route($routePrefix . '.soal.preview', $soalItem) }}" target="_blank" class="btn btn-primary btn-sm" title="Simulasi Tampilan Soal">
+                                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                                </a>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
 
-                            {{-- Tombol Tambah Sub Indikator di dalam Grid --}}
+                            {{-- Tombol Tambah Sub Indikator (1 baris memanjang) --}}
                             <button type="button"
                                     @click="$dispatch('open-create-sub-indikator', {
                                         subJenisUjianId: {{ $subJenis->id }}
                                     })"
-                                    class="border border-dashed border-secondary-300 hover:border-primary-500 hover:bg-primary-50/50 rounded-lg py-2.5 px-4 flex items-center justify-center gap-2 text-sm font-medium text-secondary-500 hover:text-primary-600 transition-all cursor-pointer group min-h-[46px]"
+                                    class="w-full border border-dashed border-secondary-300 hover:border-primary-500 hover:bg-primary-50/50 rounded-lg py-2.5 px-4 flex items-center justify-center gap-2 text-sm font-medium text-secondary-500 hover:text-primary-600 transition-all cursor-pointer group"
                                     title="Tambah Sub Indikator Baru untuk {{ $subJenis->nama_sub_jenis_ujian }}">
                                 <div class="w-6 h-6 rounded-full bg-secondary-100 group-hover:bg-primary-100 text-secondary-500 group-hover:text-primary-600 flex items-center justify-center transition-colors">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -152,7 +243,7 @@
                         Per Sub Indikator
                     </button>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <a href="{{ route($routePrefix . '.ujian.soal.cetak', $ujian) }}" target="_blank" class="btn btn-secondary btn-sm flex items-center gap-1.5" title="Cetak Seluruh Soal &amp; Kunci Jawaban">
                         <svg class="w-4 h-4 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
@@ -314,20 +405,34 @@
             </div>
         </div>
 
-        {{-- Modal Pilih dari Bank Soal --}}
-        <div x-data="bankSoalPicker({
-                optionsUrl: '{{ route($routePrefix . '.ujian.soal.bank-options', $ujian) }}',
-                jenisUjianId: {{ $activeJenisId }}
-             })"
-             x-on:open-bank-soal.window="open()"
-             x-on:keydown.escape.window="show = false"
-             x-effect="document.body.style.overflow = show ? 'hidden' : ''"
-             x-show="show"
-             x-cloak
-             class="modal-backdrop">
-            <div @click.outside="show = false" x-show="show" class="modal max-w-2xl">
-                <div class="modal-header">
-                    <h3 class="modal-title">Pilih Soal dari Bank Soal</h3>
+        {{-- Modal Bank Soal Lengkap --}}
+        <div x-data="bankSoalLengkapPicker({
+                bankSoalUrl: '{{ route($routePrefix . '.ujian.soal.bank-lengkap', $ujian) }}',
+                ujianId: {{ $ujian->id }},
+                jenisUjianId: {{ $activeJenisId ?? 0 }}
+              })"
+              x-on:open-bank-soal.window="open()"
+              x-on:keydown.escape.window="show = false"
+              x-effect="document.body.style.overflow = show ? 'hidden' : ''"
+              x-show="show"
+              x-cloak
+              class="modal-backdrop">
+            <div @click.outside="show = false" x-show="show" class="modal modal-full" style="max-width: 1280px; width: 95vw; height: 90vh;">
+                <div class="modal-header border-b border-secondary-200 px-6 py-4">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="modal-title">Pilih Soal dari Bank Soal</h3>
+                            @if($jenisUjians->firstWhere('id', $activeJenisId))
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-200">
+                                    {{ $jenisUjians->firstWhere('id', $activeJenisId)->nama_jenis_ujian }}
+                                </span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-secondary-500 mt-0.5">
+                            Tarik soal dari bank soal atau dari ujian lain. Sisa kapasitas ujian ini:
+                            <span class="font-semibold" :class="remainingSlots <= 0 ? 'text-danger-600' : 'text-success-600'" x-text="remainingSlots + ' soal'"></span>
+                        </p>
+                    </div>
                     <button type="button" @click="show = false" class="modal-close">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
@@ -336,34 +441,184 @@
                 <form method="POST" action="{{ route($routePrefix . '.ujian.soal.attach', $ujian) }}" class="flex flex-col flex-1 min-h-0">
                     @csrf
                     <input type="hidden" name="jenis_ujian_id" :value="jenisUjianId">
-                    <div class="modal-body">
-                        <div class="flex gap-2 mb-4">
-                            <input type="text" x-model="search" @input.debounce.400ms="load()"
-                                   class="input w-full" placeholder="Cari soal...">
+                    <template x-for="id in selectedIds" :key="'selected-soal-' + id">
+                        <input type="hidden" name="soal_id[]" :value="id">
+                    </template>
+
+                    {{-- Filter Bar --}}
+                    <div class="border-b border-secondary-200 bg-secondary-50 px-6 py-4 space-y-3 flex-shrink-0">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-secondary-700 mb-1">Soal dari Ujian</label>
+                                <select x-model="filterUjian" @change="loadBankSoal()" class="input w-full text-sm">
+                                    <option value="">Semua Bank Soal</option>
+                                    <template x-for="exam in ujianList" :key="exam.id">
+                                        <option :value="String(exam.id)" x-text="exam.nama_ujian"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-secondary-700 mb-1">Sub Jenis Ujian</label>
+                                <select x-model="filterSubJenis" @change="onSubJenisChange()" class="input w-full text-sm">
+                                    <option value="">Semua Sub Jenis</option>
+                                    <template x-for="subJenis in subJenisList" :key="subJenis.id">
+                                        <option :value="String(subJenis.id)" x-text="subJenis.nama_sub_jenis_ujian"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-secondary-700 mb-1">Sub Indikator</label>
+                                <select x-model="filterSubIndikator" @change="loadBankSoal()" class="input w-full text-sm">
+                                    <option value="">Semua Sub Indikator</option>
+                                    <template x-for="indikator in filteredSubIndikatorOptions" :key="indikator.id">
+                                        <option :value="String(indikator.id)" x-text="indikator.nama_sub_indikator"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-secondary-700 mb-1">Cari Teks Soal</label>
+                                <input type="text" x-model="search" @input.debounce.350ms="loadBankSoal()" class="input w-full text-sm" placeholder="Ketik kata kunci soal atau opsi...">
+                            </div>
                         </div>
 
-                        <div class="max-h-80 overflow-y-auto space-y-2">
-                            <template x-if="loading">
-                                <p class="text-sm text-secondary-500 text-center py-6">Memuat...</p>
-                            </template>
-                            <template x-if="!loading && items.length === 0">
-                                <p class="text-sm text-secondary-500 text-center py-6">Tidak ada soal tersedia</p>
-                            </template>
-                            <template x-for="item in items" :key="item.id">
-                                <label class="flex items-start gap-3 p-3 border border-secondary-200 rounded-lg hover:bg-secondary-50 cursor-pointer">
-                                    <input type="checkbox" name="soal_id[]" :value="item.id" class="mt-1 rounded border-secondary-300 text-primary-600">
-                                    <span class="flex-1">
-                                        <span class="block text-sm text-secondary-800" x-text="item.soal"></span>
-                                        <span class="block text-xs text-secondary-400" x-text="(item.sub_jenis_ujian || '') + ' — ' + (item.sub_indikator || '')"></span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-secondary-600">
+                            <div>
+                                <span x-show="!loading">
+                                    Menampilkan <strong class="text-secondary-900" x-text="items.length"></strong>
+                                    <span x-show="totalMatching > items.length">
+                                        dari <strong class="text-secondary-900" x-text="totalMatching"></strong>
                                     </span>
-                                </label>
-                            </template>
+                                    soal yang siap ditambahkan
+                                </span>
+                                <span x-show="loading">Memuat daftar soal...</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button type="button" x-show="selectedIds.length > 0" @click="selectedIds = []" class="text-danger-600 hover:text-danger-700 font-medium">
+                                    Bersihkan Pilihan (<span x-text="selectedIds.length"></span>)
+                                </button>
+                                <button type="button" x-show="hasActiveFilters" @click="resetFilters()" class="text-primary-600 hover:text-primary-700 font-medium">
+                                    Reset Filter
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="modal-footer flex items-center justify-end gap-3">
-                        <button type="button" @click="show = false" class="btn btn-secondary">Batal</button>
-                        <button type="submit" class="btn btn-primary">Tambahkan Soal Terpilih</button>
+                    {{-- Tabel Soal --}}
+                    <div class="flex-1 overflow-y-auto min-h-0">
+                        <template x-if="loading">
+                            <div class="flex flex-col items-center justify-center py-16 text-secondary-500">
+                                <svg class="w-8 h-8 animate-spin text-primary-500 mb-3" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                </svg>
+                                <p class="text-sm">Memuat daftar bank soal...</p>
+                            </div>
+                        </template>
+
+                        <template x-if="!loading && errorMessage">
+                            <div class="p-8 text-center">
+                                <p class="text-sm text-danger-600 font-medium" x-text="errorMessage"></p>
+                                <button type="button" @click="loadBankSoal()" class="btn btn-secondary btn-sm mt-3">Coba Lagi</button>
+                            </div>
+                        </template>
+
+                        <template x-if="!loading && !errorMessage && items.length === 0">
+                            <div class="py-16 px-6 text-center text-secondary-500">
+                                <p class="text-sm font-medium text-secondary-700">Tidak ada soal yang tersedia sesuai filter.</p>
+                                <p class="text-xs text-secondary-400 mt-1">Soal yang sudah ada di ujian ini otomatis disembunyikan.</p>
+                            </div>
+                        </template>
+
+                        <template x-if="!loading && !errorMessage && items.length > 0">
+                            <div class="table-container border-0 rounded-none">
+                                <table class="table w-full">
+                                    <thead class="sticky top-0 z-10 bg-secondary-50 shadow-xs">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left w-12">
+                                                <input type="checkbox"
+                                                       :checked="isAllSelected"
+                                                       @change="toggleSelectAll($event.target.checked)"
+                                                       title="Pilih semua soal yang tampil"
+                                                       class="rounded border-secondary-300 text-primary-600 cursor-pointer">
+                                            </th>
+                                            <th class="px-4 py-3 text-left w-12">No</th>
+                                            <th class="px-4 py-3 text-left min-w-80">Soal</th>
+                                            <th class="px-4 py-3 text-left min-w-72">Opsi Jawaban</th>
+                                            <th class="px-4 py-3 text-left w-48">Sub Indikator &amp; Sub Jenis</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(item, idx) in items" :key="item.id">
+                                            <tr class="border-b border-secondary-100 transition-colors cursor-pointer"
+                                                :class="isSelected(item.id) ? 'bg-primary-50/60' : 'hover:bg-secondary-50'"
+                                                @click="toggleItem(item.id)">
+                                                <td class="px-4 py-3 align-top" @click.stop>
+                                                    <input type="checkbox"
+                                                           :checked="isSelected(item.id)"
+                                                           @change="toggleItem(item.id)"
+                                                           class="rounded border-secondary-300 text-primary-600 cursor-pointer mt-1">
+                                                </td>
+                                                <td class="px-4 py-3 align-top text-xs font-medium text-secondary-500" x-text="idx + 1"></td>
+                                                <td class="px-4 py-3 align-top text-sm text-secondary-800">
+                                                    <div class="soal-preview-cell leading-relaxed" x-html="item.soal_preview || '-'"></div>
+                                                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5" x-show="item.has_images || item.ujian_count > 0">
+                                                        <span x-show="item.has_images" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                            Soal bergambar
+                                                        </span>
+                                                        <span x-show="item.ujian_count > 0" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-secondary-100 text-secondary-600">
+                                                            Dipakai di <span class="mx-0.5" x-text="item.ujian_count"></span> ujian
+                                                        </span>
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-3 align-top text-xs text-secondary-700">
+                                                    <div class="space-y-1">
+                                                        <template x-if="item.opsi_a">
+                                                            <div class="flex gap-1.5"><span class="font-bold text-secondary-800">A.</span><span class="soal-preview-cell" x-html="item.opsi_a"></span></div>
+                                                        </template>
+                                                        <template x-if="item.opsi_b">
+                                                            <div class="flex gap-1.5"><span class="font-bold text-secondary-800">B.</span><span class="soal-preview-cell" x-html="item.opsi_b"></span></div>
+                                                        </template>
+                                                        <template x-if="item.opsi_c">
+                                                            <div class="flex gap-1.5"><span class="font-bold text-secondary-800">C.</span><span class="soal-preview-cell" x-html="item.opsi_c"></span></div>
+                                                        </template>
+                                                        <template x-if="item.opsi_d">
+                                                            <div class="flex gap-1.5"><span class="font-bold text-secondary-800">D.</span><span class="soal-preview-cell" x-html="item.opsi_d"></span></div>
+                                                        </template>
+                                                        <template x-if="item.opsi_e">
+                                                            <div class="flex gap-1.5"><span class="font-bold text-secondary-800">E.</span><span class="soal-preview-cell" x-html="item.opsi_e"></span></div>
+                                                        </template>
+                                                    </div>
+                                                </td>
+                                                <td class="px-4 py-3 align-top">
+                                                    <span class="block text-xs font-semibold text-secondary-800" x-text="item.sub_indikator"></span>
+                                                    <span class="block text-[11px] text-secondary-500 mt-0.5" x-text="item.sub_jenis_ujian"></span>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </template>
+                    </div>
+
+                    {{-- Footer --}}
+                    <div class="border-t border-secondary-200 bg-secondary-50 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 flex-shrink-0">
+                        <div class="flex flex-wrap items-center gap-3 text-sm">
+                            <span class="text-secondary-700">
+                                <strong class="text-primary-700" x-text="selectedIds.length"></strong> soal dipilih
+                            </span>
+                            <span x-show="selectedIds.length > remainingSlots" class="text-xs font-semibold text-danger-600 bg-danger-50 border border-danger-200 px-2.5 py-1 rounded-md">
+                                Melebihi sisa kapasitas ujian (<span x-text="remainingSlots"></span> soal)
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-end gap-3">
+                            <button type="button" @click="show = false" class="btn btn-secondary">Batal</button>
+                            <button type="submit"
+                                    :disabled="selectedIds.length === 0 || selectedIds.length > remainingSlots"
+                                    class="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed">
+                                Tambahkan Soal Terpilih (<span x-text="selectedIds.length"></span>)
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -438,26 +693,117 @@
 
 @push('scripts')
 <script>
-    function bankSoalPicker(config) {
+    function bankSoalLengkapPicker(config) {
         return {
             show: false,
             loading: false,
-            search: '',
+            errorMessage: '',
             items: [],
+            totalMatching: 0,
+            remainingSlots: 0,
+            selectedIds: [],
+            search: '',
+            filterUjian: '',
+            filterSubJenis: '',
+            filterSubIndikator: '',
+            ujianList: [],
+            subJenisList: [],
+            subIndikatorList: [],
             jenisUjianId: config.jenisUjianId,
-            optionsUrl: config.optionsUrl,
+            ujianId: config.ujianId,
+            bankSoalUrl: config.bankSoalUrl,
+            get filteredSubIndikatorOptions() {
+                if (!this.filterSubJenis) {
+                    return this.subIndikatorList;
+                }
+                const subJenisId = parseInt(this.filterSubJenis, 10);
+                return this.subIndikatorList.filter(item => item.sub_jenis_ujian_id === subJenisId);
+            },
+            get hasActiveFilters() {
+                return Boolean(this.filterUjian || this.filterSubJenis || this.filterSubIndikator || this.search.trim());
+            },
+            get isAllSelected() {
+                return this.items.length > 0 && this.items.every(item => this.selectedIds.includes(item.id));
+            },
             open() {
                 this.show = true;
-                this.load();
+                this.selectedIds = [];
+                this.loadBankSoal();
             },
-            async load() {
+            onSubJenisChange() {
+                if (this.filterSubIndikator) {
+                    const validIds = this.filteredSubIndikatorOptions.map(i => String(i.id));
+                    if (!validIds.includes(String(this.filterSubIndikator))) {
+                        this.filterSubIndikator = '';
+                    }
+                }
+                this.loadBankSoal();
+            },
+            resetFilters() {
+                this.filterUjian = '';
+                this.filterSubJenis = '';
+                this.filterSubIndikator = '';
+                this.search = '';
+                this.loadBankSoal();
+            },
+            async loadBankSoal() {
                 this.loading = true;
-                const url = new URL(this.optionsUrl, window.location.origin);
-                url.searchParams.set('jenis_ujian_id', this.jenisUjianId);
-                if (this.search) url.searchParams.set('search', this.search);
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                this.items = res.ok ? await res.json() : [];
-                this.loading = false;
+                this.errorMessage = '';
+                try {
+                    const url = new URL(this.bankSoalUrl, window.location.origin);
+                    url.searchParams.set('jenis_ujian_id', this.jenisUjianId);
+                    if (this.filterUjian) url.searchParams.set('ujian_id', this.filterUjian);
+                    if (this.filterSubJenis) url.searchParams.set('sub_jenis_id', this.filterSubJenis);
+                    if (this.filterSubIndikator) url.searchParams.set('sub_indikator_id', this.filterSubIndikator);
+                    if (this.search.trim()) url.searchParams.set('search', this.search.trim());
+
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) {
+                        throw new Error('Gagal memuat daftar soal dari bank soal.');
+                    }
+                    const data = await res.json();
+                    this.items = data.soals || [];
+                    this.totalMatching = data.total_matching ?? this.items.length;
+                    this.remainingSlots = data.remaining_slots ?? 0;
+                    if (this.ujianList.length === 0) {
+                        this.ujianList = data.ujians || [];
+                    }
+                    if (this.subJenisList.length === 0) {
+                        this.subJenisList = data.sub_jenis || [];
+                    }
+                    if (this.subIndikatorList.length === 0) {
+                        this.subIndikatorList = data.sub_indikators || [];
+                    }
+                    this.$nextTick(() => {
+                        if (typeof window.renderMathFormulas === 'function') {
+                            window.renderMathFormulas();
+                        }
+                    });
+                } catch (e) {
+                    console.error('Error loading bank soal:', e);
+                    this.errorMessage = e.message || 'Terjadi kesalahan saat memuat soal.';
+                } finally {
+                    this.loading = false;
+                }
+            },
+            isSelected(id) {
+                return this.selectedIds.includes(id);
+            },
+            toggleItem(id) {
+                if (this.isSelected(id)) {
+                    this.selectedIds = this.selectedIds.filter(itemId => itemId !== id);
+                } else {
+                    this.selectedIds = [...this.selectedIds, id];
+                }
+            },
+            toggleSelectAll(checked) {
+                const visibleIds = this.items.map(item => item.id);
+                if (checked) {
+                    const merged = new Set([...this.selectedIds, ...visibleIds]);
+                    this.selectedIds = Array.from(merged);
+                } else {
+                    this.selectedIds = this.selectedIds.filter(id => !visibleIds.includes(id));
+                }
             }
         };
     }
