@@ -14,7 +14,7 @@
     <div class="flex justify-between items-center">
         <div>
             <h2 class="font-semibold text-xl text-secondary-800">Skor Akhir & Ranking</h2>
-            <p class="text-sm text-secondary-500">{{ $ujian->nama_ujian }}</p>
+            <p class="text-sm text-secondary-500">{{ $ujian->nama_ujian }} &middot; Peringkat berdasarkan tes pertama peserta</p>
         </div>
         <div class="flex gap-2">
             <a href="{{ route('superadmin.ujian.monitoring.ranking.export.excel', $ujian) }}" class="btn btn-secondary">Export Excel</a>
@@ -33,6 +33,7 @@
                         <th class="px-6 py-3 text-left w-16">Rank</th>
                         <th class="px-6 py-3 text-left">Nama</th>
                         <th class="px-6 py-3 text-center">Nilai</th>
+                        <th class="px-6 py-3 text-center">Percobaan</th>
                         <th class="px-6 py-3 text-center">Kelulusan</th>
                         <th class="px-6 py-3 text-center">Aksi</th>
                     </x-slot>
@@ -50,11 +51,21 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4">
-                                <span class="font-medium text-secondary-900">{{ $item->user?->name ?? $item->pesertaOffline?->nama_peserta ?? '-' }}</span>
-                                <span class="block text-xs text-secondary-400">{{ $item->user?->username ?? $item->pesertaOffline?->nomor_peserta ?? '' }}</span>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-medium text-secondary-900">{{ $item->user?->name ?? $item->pesertaOffline?->nama_peserta ?? '-' }}</span>
+                                    @if($item->peserta_offline_id)
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Offline</span>
+                                    @endif
+                                </div>
+                                <span class="block text-xs text-secondary-400">{{ $item->user?->username ?? $item->user?->email ?? $item->pesertaOffline?->nomor_peserta ?? '' }}</span>
                             </td>
                             <td class="px-6 py-4 text-center font-semibold text-secondary-900">
-                                {{ $item->total_nilai !== null ? number_format($item->total_nilai, 2) : '-' }}
+                                {{ $item->total_nilai !== null ? number_format((float) $item->total_nilai, 2) : '-' }}
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200">
+                                    {{ $item->attempt_count ?? 1 }}x ujian
+                                </span>
                             </td>
                             <td class="px-6 py-4 text-center">
                                 @if($item->lulus === true)
@@ -66,11 +77,18 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-center">
-                                <a href="{{ route('superadmin.hasil-ujian.review-peserta', ['ujian' => $ujian, 'peserta' => $item->id]) }}" class="text-primary-600 text-sm hover:underline font-medium">Review Jawaban</a>
+                                <a href="{{ route(($routePrefix ?? 'superadmin').'.hasil-ujian.peserta-riwayat', ['ujian' => $ujian, 'peserta' => $item->id]) }}"
+                                   class="btn btn-primary btn-sm inline-flex items-center gap-1.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                    Detail
+                                </a>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-6 py-12 text-center text-secondary-500">Belum ada peserta yang selesai ujian</td></tr>
+                        <tr><td colspan="6" class="px-6 py-12 text-center text-secondary-500">Belum ada peserta yang selesai ujian</td></tr>
                     @endforelse
                 </x-table>
             </div>

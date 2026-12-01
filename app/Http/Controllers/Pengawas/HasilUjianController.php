@@ -2,49 +2,115 @@
 
 namespace App\Http\Controllers\Pengawas;
 
+use App\Http\Controllers\Concerns\ManagesHasilUjianViews;
 use App\Http\Controllers\Controller;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
-use App\Services\UjianScoringService;
+use App\Services\Ujian\UjianScoringService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class HasilUjianController extends Controller
 {
-    public function __construct(private UjianScoringService $scoringService) {}
+    use ManagesHasilUjianViews;
 
+    public function __construct(
+        private readonly UjianScoringService $scoring
+    ) {}
+
+    /**
+     * Daftar ujian aktif yang hasilnya dapat dipantau oleh Pengawas.
+     */
     public function index(): View
     {
         $ujians = Ujian::where('status', 'aktif')
-            ->with(['peserta' => fn ($q) => $q->with('user')])
             ->orderByDesc('created_at')
-            ->get();
+            ->get()
+            ->each(function (Ujian $ujian): void {
+                $ranking = $this->buildFirstAttemptRanking($ujian);
+                $ujian->summary_total_peserta = $ranking->count();
+                $ujian->summary_lulus_count = $ranking->where('lulus', true)->count();
+                $ujian->summary_avg_nilai = $ranking->count() > 0
+                    ? round((float) $ranking->avg('total_nilai'), 2)
+                    : null;
+            });
 
         return view('pengawas.hasil-ujian.index', compact('ujians'));
     }
 
+    /**
+     * Daftar hasil & peringkat peserta (berdasarkan tes pertama) untuk satu ujian.
+     */
     public function show(Ujian $ujian): View
     {
-        $ujian->load(['peserta' => fn ($q) => $q->with('user')]);
+        $ranking = $this->buildFirstAttemptRanking($ujian);
 
-        $pesertaList = $ujian->peserta->map(function ($ujianPeserta) {
-            $breakdown = $this->scoringService->breakdownPerSubJenis($ujianPeserta);
-
-            return [
-                'ujianPeserta' => $ujianPeserta,
-                'user' => $ujianPeserta->user,
-                'nilai_total' => $ujianPeserta->nilai_total ?? 0,
-                'breakdown' => $breakdown,
-            ];
-        });
-
-        return view('pengawas.hasil-ujian.show', compact('ujian', 'pesertaList'));
+        return view('pengawas.hasil-ujian.show', compact('ujian', 'ranking'));
     }
 
-    public function showPeserta(Ujian $ujian, UjianPeserta $ujianPeserta): View
+    /**
+     * Alias papan peringkat akhir untuk konsistensi navigasi antar-tampilan.
+     */
+    public function finalScore(Ujian $ujian): View
     {
-        $ujianPeserta->load(['user', 'ujianJawaban.soal']);
-        $breakdown = $this->scoringService->breakdownPerSubJenis($ujianPeserta);
+        return $this->show($ujian);
+    }
 
-        return view('pengawas.hasil-ujian.peserta', compact('ujian', 'ujianPeserta', 'breakdown'));
+    /**
+     * Riwayat semua percobaan peserta pada ujian ini (Ujian ke-1, ke-2, dst).
+     */
+    public function pesertaRiwayat(Ujian $ujian, UjianPeserta $peserta): View
+    {
+        return view(
+            'superadmin.hasil-ujian.peserta-riwayat',
+            $this->buildPesertaRiwayatData($ujian, $peserta, 'pengawas', 'pengawas.layouts.app')
+        );
+    }
+
+    /**
+     * Detail poin per kategori (TWK/TIU/TKP) dan analisis sub-indikator untuk satu percobaan peserta.
+     */
+    public function detailHasilPeserta(Ujian $ujian, UjianPeserta $peserta): View
+    {
+        return view(
+            'superadmin.hasil-ujian.detail-hasil',
+            $this->buildDetailHasilData($ujian, $peserta, 'pengawas', 'pengawas.layouts.app')
+        );
+    }
+
+    /**
+     * Cetak PDF laporan hasil ujian per 1 percobaan (untuk orang tua peserta).
+     */
+    public function exportHasilPdf(Request $request, Ujian $ujian, UjianPeserta $peserta): Response
+    {
+        return $this->buildPesertaHasilPdfResponse($request, $ujian, $peserta);
+    }
+
+    /**
+     * Cetak PDF laporan rangkuman seluruh percobaan peserta pada ujian ini (untuk orang tua peserta).
+     */
+    public function exportRiwayatPdf(Request $request, Ujian $ujian, UjianPeserta $peserta): Response
+    {
+        return $this->buildPesertaRiwayatPdfResponse($request, $ujian, $peserta);
+    }
+
+    /**
+     * Review interaktif jawaban peserta per soal (gaya simulasi + navigasi soal + pembahasan).
+     */
+    public function reviewPeserta(Ujian $ujian, UjianPeserta $peserta): View
+    {
+        return view(
+            'superadmin.hasil-ujian.review-peserta',
+            $this->buildReviewPesertaData($ujian, $peserta, 'pengawas', 'pengawas.layouts.app')
+        );
+    }
+
+    /**
+     * Fallback untuk route lama pengawas.hasil-ujian.peserta.show -> arahkan ke riwayat peserta.
+     */
+    public function showPeserta(Ujian $ujian, UjianPeserta $pesertaUjian): View
+    {
+        return $this->pesertaRiwayat($ujian, $pesertaUjian);
     }
 }

@@ -482,7 +482,7 @@ class UjianScoringService
     {
         $ranking = $this->rankFirstAttemptOnly($peserta->ujian);
 
-        $index = $ranking->search(fn ($item) => $item->id === $peserta->id);
+        $index = $ranking->search(fn ($item) => (int) $item->id === (int) $peserta->id);
 
         return [
             'rank' => $index === false ? null : $index + 1,

@@ -662,6 +662,10 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
             Route::get('/{ujian}/final-score', [HasilUjianController::class, 'finalScore'])->name('final-score');
             Route::get('/{ujian}/soal-analysis', [HasilUjianController::class, 'soalAnalysis'])->name('soal-analysis');
             Route::get('/{ujian}/peserta', [HasilUjianController::class, 'pesertaList'])->name('peserta-list');
+            Route::get('/{ujian}/peserta/{peserta}/riwayat', [HasilUjianController::class, 'pesertaRiwayat'])->name('peserta-riwayat');
+            Route::get('/{ujian}/peserta/{peserta}/riwayat/pdf', [HasilUjianController::class, 'exportRiwayatPdf'])->name('peserta-riwayat-pdf');
+            Route::get('/{ujian}/peserta/{peserta}/hasil', [HasilUjianController::class, 'detailHasilPeserta'])->name('peserta-hasil');
+            Route::get('/{ujian}/peserta/{peserta}/hasil/pdf', [HasilUjianController::class, 'exportHasilPdf'])->name('peserta-hasil-pdf');
             Route::get('/{ujian}/peserta/{peserta}/review', [HasilUjianController::class, 'reviewPeserta'])->name('review-peserta');
             Route::post('/{ujian}/peserta/{peserta}/force-finalize', [HasilUjianController::class, 'forceFinalize'])->name('force-finalize');
             Route::get('/{ujian}/management', [HasilUjianController::class, 'management'])->name('management');
@@ -967,6 +971,12 @@ Route::prefix('pengawas')->name('pengawas.')->group(function () {
 
         Route::get('hasil-ujian', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'index'])->name('hasil-ujian.index');
         Route::get('hasil-ujian/{ujian}', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'show'])->name('hasil-ujian.show');
+        Route::get('hasil-ujian/{ujian}/final-score', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'finalScore'])->name('hasil-ujian.final-score');
+        Route::get('hasil-ujian/{ujian}/peserta/{peserta}/riwayat', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'pesertaRiwayat'])->name('hasil-ujian.peserta-riwayat');
+        Route::get('hasil-ujian/{ujian}/peserta/{peserta}/riwayat/pdf', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'exportRiwayatPdf'])->name('hasil-ujian.peserta-riwayat-pdf');
+        Route::get('hasil-ujian/{ujian}/peserta/{peserta}/hasil', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'detailHasilPeserta'])->name('hasil-ujian.peserta-hasil');
+        Route::get('hasil-ujian/{ujian}/peserta/{peserta}/hasil/pdf', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'exportHasilPdf'])->name('hasil-ujian.peserta-hasil-pdf');
+        Route::get('hasil-ujian/{ujian}/peserta/{peserta}/review', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'reviewPeserta'])->name('hasil-ujian.review-peserta');
         Route::get('hasil-ujian/{ujian}/peserta/{pesertaUjian}', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'showPeserta'])->name('hasil-ujian.peserta.show');
 
         Route::get('change-password', [App\Http\Controllers\Pengawas\ChangePasswordController::class, 'index'])->name('change-password.index');

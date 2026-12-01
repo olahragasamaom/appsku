@@ -11,7 +11,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 <body class="font-sans antialiased bg-slate-50">
     <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
@@ -112,7 +118,15 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <div class="flex-1"></div>
+                    <div class="flex-1 flex items-center">
+                        @hasSection('breadcrumb')
+                            <nav class="hidden sm:flex items-center gap-2 text-sm ml-1">
+                                <a href="{{ route('pengawas.dashboard') }}" class="text-slate-500 hover:text-primary-600 font-medium">Dashboard</a>
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                @yield('breadcrumb')
+                            </nav>
+                        @endif
+                    </div>
                     <div class="flex items-center gap-4">
                         <a href="{{ route('pengawas.change-password.index') }}" class="text-secondary-600 hover:text-secondary-900 text-sm font-medium">
                             Ganti Password
@@ -124,6 +138,20 @@
             {{-- Page Content --}}
             <main class="flex-1 overflow-y-auto">
                 <div class="px-4 sm:px-6 lg:px-8 py-8">
+                    @hasSection('header')
+                        <div class="mb-6">
+                            @yield('header')
+                        </div>
+                    @endif
+
+                    @if (session('error'))
+                        <div class="mb-6">
+                            <div class="bg-danger-50 border border-danger-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-danger-800">{{ session('error') }}</p>
+                            </div>
+                        </div>
+                    @endif
+
                     @if ($errors->any())
                         <div class="mb-6">
                             <div class="bg-danger-50 border border-danger-200 rounded-lg p-4">
@@ -168,5 +196,7 @@
             </main>
         </div>
     </div>
+
+    @stack('scripts')
 </body>
 </html>

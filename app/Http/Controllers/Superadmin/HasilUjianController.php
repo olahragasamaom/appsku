@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Superadmin;
 
+use App\Http\Controllers\Concerns\ManagesHasilUjianViews;
 use App\Http\Controllers\Controller;
 use App\Models\Ujian;
 use App\Models\UjianJawaban;
@@ -10,11 +11,13 @@ use App\Services\Ujian\UjianScoringService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class HasilUjianController extends Controller
 {
+    use ManagesHasilUjianViews;
     public function __construct(
         private readonly UjianScoringService $scoring
     ) {}
@@ -136,9 +139,11 @@ class HasilUjianController extends Controller
      */
     public function finalScore(Ujian $ujian): View
     {
-        $ranking = $this->scoring->rank($ujian);
+        $ranking = $this->buildFirstAttemptRanking($ujian);
+        $routePrefix = 'superadmin';
+        $layout = 'superadmin.layouts.app';
 
-        return view('superadmin.hasil-ujian.final-score', compact('ujian', 'ranking'));
+        return view('superadmin.hasil-ujian.final-score', compact('ujian', 'ranking', 'routePrefix', 'layout'));
     }
 
     /**
@@ -280,28 +285,53 @@ class HasilUjianController extends Controller
      * Debug Mode (uncomment untuk trace):
      * // dd(['peserta_id' => $peserta->id, 'ujian_id' => $ujian->id, 'breakdown' => $breakdown]);
      */
+    /**
+     * Riwayat semua percobaan peserta pada ujian ini (Ujian ke-1, ke-2, dst).
+     */
+    public function pesertaRiwayat(Ujian $ujian, UjianPeserta $peserta): View
+    {
+        return view(
+            'superadmin.hasil-ujian.peserta-riwayat',
+            $this->buildPesertaRiwayatData($ujian, $peserta, 'superadmin', 'superadmin.layouts.app')
+        );
+    }
+
+    /**
+     * Detail poin per kategori (TWK/TIU/TKP) dan analisis sub-indikator untuk satu percobaan peserta.
+     */
+    public function detailHasilPeserta(Ujian $ujian, UjianPeserta $peserta): View
+    {
+        return view(
+            'superadmin.hasil-ujian.detail-hasil',
+            $this->buildDetailHasilData($ujian, $peserta, 'superadmin', 'superadmin.layouts.app')
+        );
+    }
+
+    /**
+     * Cetak PDF laporan hasil ujian per 1 percobaan (untuk orang tua peserta).
+     */
+    public function exportHasilPdf(Request $request, Ujian $ujian, UjianPeserta $peserta): Response
+    {
+        return $this->buildPesertaHasilPdfResponse($request, $ujian, $peserta);
+    }
+
+    /**
+     * Cetak PDF laporan rangkuman seluruh percobaan peserta pada ujian ini (untuk orang tua peserta).
+     */
+    public function exportRiwayatPdf(Request $request, Ujian $ujian, UjianPeserta $peserta): Response
+    {
+        return $this->buildPesertaRiwayatPdfResponse($request, $ujian, $peserta);
+    }
+
+    /**
+     * Review interaktif jawaban peserta per soal (gaya simulasi + navigasi soal + pembahasan).
+     */
     public function reviewPeserta(Ujian $ujian, UjianPeserta $peserta): View
     {
-        abort_unless($peserta->ujian_id === $ujian->id, 404);
-
-        $peserta->load('user', 'pesertaOffline', 'jawaban');
-
-        $ujianSoals = $ujian->ujianSoals()
-            ->with('soal.subIndikator.subJenisUjian', 'jenisUjian')
-            ->orderBy('urutan')
-            ->orderBy('id')
-            ->get();
-
-        $jawabanMap = $peserta->jawaban->keyBy('ujian_soal_id');
-        $breakdown = $this->scoring->breakdownPerJenis($peserta);
-
-        return view('superadmin.hasil-ujian.review-peserta', compact(
-            'ujian',
-            'peserta',
-            'ujianSoals',
-            'jawabanMap',
-            'breakdown',
-        ));
+        return view(
+            'superadmin.hasil-ujian.review-peserta',
+            $this->buildReviewPesertaData($ujian, $peserta, 'superadmin', 'superadmin.layouts.app')
+        );
     }
 
     /**

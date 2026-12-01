@@ -14,10 +14,25 @@
     @endphp
 
     <div class="max-w-2xl mx-auto">
-        <a href="{{ route('peserta.offline.exams') }}" class="text-sm text-slate-500 hover:text-slate-700">&larr; Kembali ke Dashboard</a>
+        <div class="flex items-center justify-between gap-4">
+            <a href="{{ route('peserta.ujian.riwayat', $ujian) }}" class="text-sm text-slate-500 hover:text-slate-700">&larr; Kembali ke Riwayat Ujian</a>
+            <a href="{{ session()->has('offline_peserta_id') ? route('peserta.offline.exams') : route('peserta.dashboard') }}" class="text-sm text-slate-500 hover:text-slate-700">Dashboard</a>
+        </div>
 
         <div class="card mt-4">
             <div class="card-body text-center">
+                <div class="flex flex-wrap items-center justify-center gap-2 mb-2">
+                    @if(isset($attemptNumber) && $attemptNumber > 0)
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-200">
+                            Ujian ke-{{ $attemptNumber }}
+                        </span>
+                    @endif
+                    @if($peserta->waktu_mulai)
+                        <span class="text-xs text-slate-500">
+                            {{ $peserta->waktu_mulai->format('d M Y, H:i') }} WIB
+                        </span>
+                    @endif
+                </div>
                 <h1 class="text-xl font-bold text-slate-800">{{ $ujian->nama_ujian }}</h1>
 
                 @if($ujian->tampilkan_hasil)
@@ -162,37 +177,40 @@
                                     Evaluasi tipe soal/materi untuk bahan bimbingan peserta dan mentor
                                 </p>
                             </div>
-                            <a href="{{ route('peserta.ujian.analisis', $ujian) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors self-start sm:self-auto border border-primary-200">
+                            <a href="{{ route('peserta.ujian.analisis', [$ujian, 'attempt' => $peserta->id]) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors self-start sm:self-auto border border-primary-200">
                                 Buka Analisis Lengkap
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                             </a>
                         </div>
 
-                        {{-- Ringkasan Indikator --}}
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-                            <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 text-center">
-                                <span class="text-xs text-slate-500 font-medium">Total Topik Diuji</span>
-                                <p class="text-lg font-bold text-slate-800 mt-0.5">{{ $totalSubIndikator }} Materi</p>
+                        {{-- Ringkasan Indikator (1 baris memanjang per metrik) --}}
+                        <div class="space-y-2.5 mb-4">
+                            <div class="rounded-lg px-4 py-3 border flex items-center justify-between gap-3"
+                                 style="background-color: #f8fafc; border-color: #e2e8f0;">
+                                <span class="text-sm font-medium text-slate-600">Total Topik Diuji</span>
+                                <span class="text-base font-bold text-slate-800">{{ $totalSubIndikator }} Materi</span>
                             </div>
-                            <div class="bg-success-50 rounded-lg p-3 border border-success-200 text-center">
-                                <span class="text-xs text-success-700 font-medium">Dikuasai (≥ 60%)</span>
-                                <p class="text-lg font-bold text-success-700 mt-0.5">{{ $totalSubIndikator - $countKurang }} Materi</p>
+                            <div class="rounded-lg px-4 py-3 border flex items-center justify-between gap-3"
+                                 style="background-color: #f0fdfa; border-color: #99f6e4;">
+                                <span class="text-sm font-medium" style="color: #0f766e;">Dikuasai (≥ 60%)</span>
+                                <span class="text-base font-bold" style="color: #0f766e;">{{ $totalSubIndikator - $countKurang }} Materi</span>
                             </div>
-                            <div class="col-span-2 sm:col-span-1 {{ $countKurang > 0 ? 'bg-danger-50 border-danger-200 text-danger-700' : 'bg-slate-50 border-slate-200 text-slate-600' }} rounded-lg p-3 border text-center">
-                                <span class="text-xs font-medium">Perlu Evaluasi (< 60%)</span>
-                                <p class="text-lg font-bold mt-0.5 {{ $countKurang > 0 ? 'text-danger-700' : 'text-slate-700' }}">{{ $countKurang }} Materi</p>
+                            <div class="rounded-lg px-4 py-3 border flex items-center justify-between gap-3"
+                                 style="{{ $countKurang > 0 ? 'background-color: #fff1f2; border-color: #fecdd3; color: #be123c;' : 'background-color: #f8fafc; border-color: #e2e8f0; color: #475569;' }}">
+                                <span class="text-sm font-medium">Perlu Evaluasi (&lt; 60%)</span>
+                                <span class="text-base font-bold">{{ $countKurang }} Materi</span>
                             </div>
                         </div>
 
                         @if($countKurang > 0)
-                            <div class="p-3 bg-danger-50/70 border border-danger-200 rounded-lg">
-                                <div class="flex items-center gap-1.5 text-xs font-bold text-danger-700 mb-2">
-                                    <svg class="w-4 h-4 text-danger-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            <div class="p-3.5 rounded-lg border" style="background-color: rgba(255, 241, 242, 0.7); border-color: #fecdd3;">
+                                <div class="flex items-center gap-1.5 text-xs font-bold mb-2" style="color: #be123c;">
+                                    <svg class="w-4 h-4 flex-shrink-0" style="color: #e11d48;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                     Topik Prioritas yang Dinilai Kurang (Grafik Merah):
                                 </div>
                                 <div class="space-y-2">
                                     @foreach($subIndikatorKurang->take(3) as $kurang)
-                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1 bg-white p-2 rounded border border-danger-100">
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1 bg-white p-2.5 rounded border" style="border-color: #ffe4e6;">
                                             <div class="font-semibold text-slate-800">
                                                 <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 mr-1.5">{{ $kurang['sub_jenis_nama'] }}</span>
                                                 {{ $kurang['nama'] }}
@@ -230,7 +248,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     Lihat Riwayat
                 </a>
-                <a href="{{ route('peserta.ujian.analisis', $ujian) }}" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); color: #ffffff;" class="btn btn-purple font-medium shadow-sm w-full sm:w-auto">
+                <a href="{{ route('peserta.ujian.analisis', [$ujian, 'attempt' => $peserta->id]) }}" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); color: #ffffff;" class="btn btn-purple font-medium shadow-sm w-full sm:w-auto">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                     Analisis Kemampuan
                 </a>
@@ -238,7 +256,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                     Lihat Peringkat
                 </a>
-                <a href="{{ route('peserta.ujian.pembahasan', $ujian) }}" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #ffffff;" class="btn btn-primary font-medium shadow-sm w-full sm:w-auto">
+                <a href="{{ route('peserta.ujian.pembahasan', [$ujian, 'attempt' => $peserta->id]) }}" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #ffffff;" class="btn btn-primary font-medium shadow-sm w-full sm:w-auto">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     Lihat Pembahasan Jawaban
                 </a>

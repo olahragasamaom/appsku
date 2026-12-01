@@ -82,7 +82,9 @@
                             </td>
                             <td class="px-6 py-4 text-center">
                                 @if($p['status'] === 'selesai')
-                                    <a href="{{ route('superadmin.hasil-ujian.review-peserta', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" class="text-primary-600 text-sm hover:underline font-medium">Review Jawaban</a>
+                                    <a href="{{ route('superadmin.hasil-ujian.peserta-riwayat', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" class="btn btn-primary btn-sm inline-flex items-center gap-1">
+                                        Detail
+                                    </a>
                                 @elseif($p['status'] === 'sedang_ujian')
                                     <form action="{{ route('superadmin.hasil-ujian.force-finalize', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" method="POST" class="inline">
                                         @csrf

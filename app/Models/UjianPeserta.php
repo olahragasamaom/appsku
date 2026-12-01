@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class UjianPeserta extends Model
 {
@@ -63,9 +62,9 @@ class UjianPeserta extends Model
     /**
      * Relasi ke data peserta offline (jika attempt ini dari peserta offline).
      */
-    public function pesertaOffline(): HasOne
+    public function pesertaOffline(): BelongsTo
     {
-        return $this->hasOne(PesertaOffline::class, 'ujian_peserta_id');
+        return $this->belongsTo(PesertaOffline::class, 'peserta_offline_id');
     }
 
     public function jawaban(): HasMany

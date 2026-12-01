@@ -329,150 +329,62 @@ class UjianController extends Controller
 
     public function hasil(Request $request, Ujian $ujian): View|RedirectResponse
     {
-        // Try offline peserta first (after exam submit or after login)
-        if ($request->session()->has('offline_peserta_id')) {
-            $pesertaOfflineId = $request->session()->get('offline_peserta_id');
-            $pesertaOffline = PesertaOffline::with('ujianPeserta')->find($pesertaOfflineId);
-
-            if ($pesertaOffline && $pesertaOffline->ujianPeserta) {
-                $peserta = $pesertaOffline->ujianPeserta;
-
-                // If status not selesai yet, redirect to exams
-                if ($peserta->status !== 'selesai') {
-                    return redirect()->route('peserta.offline.exams');
-                }
-
-                $breakdown = $this->scoring->breakdownPerJenis($peserta);
-                $breakdownSubJenis = $this->scoring->breakdownPerSubJenis($peserta);
-                $breakdownSubIndikator = $this->scoring->breakdownPerSubIndikator($peserta);
-
-                return view('peserta.ujian.hasil', compact('ujian', 'peserta', 'breakdown', 'breakdownSubJenis', 'breakdownSubIndikator'));
-            }
-        }
-
-        // Fallback: try resolve via standard logic
-        $peserta = $this->resolvePeserta($request, $ujian);
+        $peserta = $this->resolvePesertaForHasil($request, $ujian);
 
         if ($peserta instanceof RedirectResponse) {
             return $peserta;
         }
 
-        if (! $peserta) {
+        if (! $peserta || $peserta->status !== 'selesai') {
             return redirect()->route('peserta.offline.exams');
         }
 
-        abort_unless($peserta->status === 'selesai', 404);
-
+        $attemptNumber = $this->resolveAttemptNumber($ujian, $peserta);
         $breakdown = $this->scoring->breakdownPerJenis($peserta);
         $breakdownSubJenis = $this->scoring->breakdownPerSubJenis($peserta);
         $breakdownSubIndikator = $this->scoring->breakdownPerSubIndikator($peserta);
 
-        return view('peserta.ujian.hasil', compact('ujian', 'peserta', 'breakdown', 'breakdownSubJenis', 'breakdownSubIndikator'));
+        return view('peserta.ujian.hasil', compact('ujian', 'peserta', 'attemptNumber', 'breakdown', 'breakdownSubJenis', 'breakdownSubIndikator'));
     }
 
     public function analisis(Request $request, Ujian $ujian): View|RedirectResponse
     {
-        // Try offline peserta first
-        if ($request->session()->has('offline_peserta_id')) {
-            $pesertaOfflineId = $request->session()->get('offline_peserta_id');
-            $pesertaOffline = PesertaOffline::with('ujianPeserta')->find($pesertaOfflineId);
-
-            if ($pesertaOffline && $pesertaOffline->ujianPeserta) {
-                $peserta = $pesertaOffline->ujianPeserta;
-
-                if ($peserta->status !== 'selesai') {
-                    return redirect()->route('peserta.offline.exams');
-                }
-
-                if (! $ujian->tampilkan_hasil) {
-                    return redirect()->route('peserta.ujian.hasil', $ujian);
-                }
-
-                $breakdown = $this->scoring->breakdownPerJenis($peserta);
-                $breakdownSubJenis = $this->scoring->breakdownPerSubJenis($peserta);
-                $breakdownSubIndikator = $this->scoring->breakdownPerSubIndikator($peserta);
-
-                return view('peserta.ujian.analisis', compact('ujian', 'peserta', 'breakdown', 'breakdownSubJenis', 'breakdownSubIndikator'));
-            }
-        }
-
-        // Fallback: try resolve via standard logic
-        $peserta = $this->resolvePeserta($request, $ujian);
+        $peserta = $this->resolvePesertaForHasil($request, $ujian);
 
         if ($peserta instanceof RedirectResponse) {
             return $peserta;
         }
 
-        if (! $peserta) {
+        if (! $peserta || $peserta->status !== 'selesai') {
             return redirect()->route('peserta.offline.exams');
         }
 
-        abort_unless($peserta->status === 'selesai', 404);
-
         if (! $ujian->tampilkan_hasil) {
-            return redirect()->route('peserta.ujian.hasil', $ujian);
+            return redirect()->route('peserta.ujian.hasil', ['ujian' => $ujian, 'attempt' => $peserta->id]);
         }
 
+        $attemptNumber = $this->resolveAttemptNumber($ujian, $peserta);
         $breakdown = $this->scoring->breakdownPerJenis($peserta);
         $breakdownSubJenis = $this->scoring->breakdownPerSubJenis($peserta);
         $breakdownSubIndikator = $this->scoring->breakdownPerSubIndikator($peserta);
 
-        return view('peserta.ujian.analisis', compact('ujian', 'peserta', 'breakdown', 'breakdownSubJenis', 'breakdownSubIndikator'));
+        return view('peserta.ujian.analisis', compact('ujian', 'peserta', 'attemptNumber', 'breakdown', 'breakdownSubJenis', 'breakdownSubIndikator'));
     }
 
     public function pembahasan(Request $request, Ujian $ujian): View|RedirectResponse
     {
-        // Check if specific attempt requested
-        $attemptId = $request->query('attempt');
+        $peserta = $this->resolvePesertaForHasil($request, $ujian);
 
-        if ($attemptId) {
-            $peserta = UjianPeserta::findOrFail($attemptId);
-
-            if ($peserta->ujian_id !== $ujian->id) {
-                return redirect()->route('peserta.offline.exams');
-            }
-
-            // Verify ownership
-            if (Auth::check() && $peserta->user_id !== Auth::id()) {
-                abort(403);
-            }
-
-            if ($request->session()->has('offline_peserta_id')) {
-                $pesertaOfflineId = $request->session()->get('offline_peserta_id');
-                $pesertaOffline = PesertaOffline::find($pesertaOfflineId);
-                if (! $pesertaOffline || $peserta->peserta_offline_id !== $pesertaOffline->id) {
-                    abort(403);
-                }
-            }
-        } else {
-            // Try offline peserta first
-            if ($request->session()->has('offline_peserta_id')) {
-                $pesertaOfflineId = $request->session()->get('offline_peserta_id');
-                $pesertaOffline = PesertaOffline::with('ujianPeserta')->find($pesertaOfflineId);
-
-                if ($pesertaOffline && $pesertaOffline->ujianPeserta) {
-                    $peserta = $pesertaOffline->ujianPeserta;
-                } else {
-                    return redirect()->route('peserta.offline.exams');
-                }
-            } else {
-                // Fallback
-                $peserta = $this->resolvePeserta($request, $ujian);
-
-                if ($peserta instanceof RedirectResponse) {
-                    return $peserta;
-                }
-
-                if (! $peserta) {
-                    return redirect()->route('peserta.offline.exams');
-                }
-            }
+        if ($peserta instanceof RedirectResponse) {
+            return $peserta;
         }
 
-        abort_unless($peserta->status === 'selesai', 404);
+        if (! $peserta || $peserta->status !== 'selesai') {
+            return redirect()->route('peserta.offline.exams');
+        }
 
         if (! $ujian->tampilkan_hasil) {
-            return redirect()->route('peserta.ujian.hasil', $ujian);
+            return redirect()->route('peserta.ujian.hasil', ['ujian' => $ujian, 'attempt' => $peserta->id]);
         }
 
         $ujianSoals = $ujian->ujianSoals()
@@ -483,10 +395,83 @@ class UjianController extends Controller
 
         $ujianSoals = $this->randomSoal->reorderSoalsByList($ujianSoals, $peserta->soal_order);
 
+        $attemptNumber = $this->resolveAttemptNumber($ujian, $peserta);
         $jawabanMap = $peserta->jawaban()->get()->keyBy('ujian_soal_id');
         $breakdown = $this->scoring->breakdownPerJenis($peserta);
 
-        return view('peserta.ujian.pembahasan', compact('ujian', 'peserta', 'ujianSoals', 'jawabanMap', 'breakdown'));
+        return view('peserta.ujian.pembahasan', compact('ujian', 'peserta', 'attemptNumber', 'ujianSoals', 'jawabanMap', 'breakdown'));
+    }
+
+    private function resolvePesertaForHasil(Request $request, Ujian $ujian): UjianPeserta|RedirectResponse|null
+    {
+        $attemptId = $request->integer('attempt');
+
+        if ($attemptId > 0) {
+            $attempt = UjianPeserta::where('id', $attemptId)
+                ->where('ujian_id', $ujian->id)
+                ->first();
+
+            if (! $attempt) {
+                abort(404);
+            }
+
+            if ($request->session()->has('offline_peserta_id')) {
+                $offlinePesertaId = (int) $request->session()->get('offline_peserta_id');
+                if ($attempt->peserta_offline_id !== $offlinePesertaId) {
+                    abort(403);
+                }
+
+                return $attempt;
+            }
+
+            if ($request->user()) {
+                if ($attempt->user_id !== $request->user()->id) {
+                    abort(403);
+                }
+
+                return $attempt;
+            }
+
+            abort(403);
+        }
+
+        if ($request->session()->has('offline_peserta_id')) {
+            $pesertaOfflineId = (int) $request->session()->get('offline_peserta_id');
+
+            $latestAttempt = UjianPeserta::where('ujian_id', $ujian->id)
+                ->where('peserta_offline_id', $pesertaOfflineId)
+                ->latest('id')
+                ->first();
+
+            if ($latestAttempt) {
+                return $latestAttempt;
+            }
+
+            $pesertaOffline = PesertaOffline::with('ujianPeserta')->find($pesertaOfflineId);
+            if ($pesertaOffline && $pesertaOffline->ujianPeserta && $pesertaOffline->ujianPeserta->ujian_id === $ujian->id) {
+                return $pesertaOffline->ujianPeserta;
+            }
+
+            return null;
+        }
+
+        if (! $request->user()) {
+            return redirect()->route('home');
+        }
+
+        return $ujian->peserta()
+            ->where('user_id', $request->user()->id)
+            ->latest('id')
+            ->first();
+    }
+
+    private function resolveAttemptNumber(Ujian $ujian, UjianPeserta $peserta): int
+    {
+        return UjianPeserta::where('ujian_id', $ujian->id)
+            ->when($peserta->peserta_offline_id, fn ($q) => $q->where('peserta_offline_id', $peserta->peserta_offline_id))
+            ->when(! $peserta->peserta_offline_id && $peserta->user_id, fn ($q) => $q->where('user_id', $peserta->user_id))
+            ->where('id', '<=', $peserta->id)
+            ->count();
     }
 
     public function leaderboard(Request $request, Ujian $ujian): View|RedirectResponse
@@ -706,24 +691,41 @@ class UjianController extends Controller
 
     public function riwayat(Request $request, Ujian $ujian): View|RedirectResponse
     {
-        $peserta = $this->resolvePeserta($request, $ujian);
+        $pesertaOfflineId = $request->session()->has('offline_peserta_id')
+            ? (int) $request->session()->get('offline_peserta_id')
+            : null;
+        $userId = $request->user()?->id;
 
-        if ($peserta instanceof RedirectResponse || ! $peserta) {
-            return redirect()->route('peserta.dashboard');
+        if (! $pesertaOfflineId && ! $userId) {
+            return redirect()->route('home');
         }
 
         $attempts = $ujian->peserta()
-            ->where(function ($q) use ($peserta) {
-                if ($peserta->user_id) {
-                    $q->where('user_id', $peserta->user_id);
+            ->where(function ($q) use ($pesertaOfflineId, $userId) {
+                if ($pesertaOfflineId) {
+                    $q->where('peserta_offline_id', $pesertaOfflineId);
                 } else {
-                    $q->where('peserta_offline_id', $peserta->peserta_offline_id);
+                    $q->where('user_id', $userId);
                 }
             })
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->orderBy('id', 'asc')
+            ->get()
+            ->values()
+            ->map(function (UjianPeserta $attempt, int $idx) {
+                $attempt->attempt_number = $idx + 1;
 
-        return view('peserta.ujian.riwayat', compact('ujian', 'peserta', 'attempts'));
+                return $attempt;
+            });
+
+        $attemptsDesc = $attempts->reverse()->values();
+        $peserta = $attemptsDesc->first();
+
+        $firstAttempt = $attempts->first();
+        $firstAttemptRanking = ($firstAttempt && $firstAttempt->status === 'selesai')
+            ? $this->scoring->positionOfFirstAttempt($firstAttempt)
+            : ['rank' => null, 'total' => $this->scoring->rankFirstAttemptOnly($ujian)->count()];
+
+        return view('peserta.ujian.riwayat', compact('ujian', 'peserta', 'attempts', 'attemptsDesc', 'firstAttemptRanking'));
     }
 
     public function logoutTemporary(Request $request): RedirectResponse
