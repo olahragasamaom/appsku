@@ -258,8 +258,8 @@
                        placeholder="MASUKKAN TOKEN UJIAN"
                        maxlength="30"
                        autocomplete="off"
-                       oninput="this.value = this.value.toUpperCase(); updateSubmitButton();"
-                       class="w-full px-4 py-2.5 text-center font-mono font-bold text-xl tracking-widest border-2 border-amber-300 rounded-lg bg-white text-slate-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 focus:outline-none uppercase placeholder:text-slate-400 placeholder:font-medium placeholder:tracking-normal placeholder:text-xs">
+                       oninput="updateSubmitButton();"
+                       class="w-full px-4 py-2.5 text-center font-mono font-bold text-xl tracking-widest border-2 border-amber-300 rounded-lg bg-white text-slate-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 focus:outline-none placeholder:text-slate-400 placeholder:font-medium placeholder:tracking-normal placeholder:text-xs">
                 <p class="text-[11px] text-amber-800 text-center">
                     Minta token ujian kepada pengawas di ruangan Anda sebelum memulai.
                 </p>
