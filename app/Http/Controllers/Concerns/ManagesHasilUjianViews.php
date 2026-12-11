@@ -7,9 +7,11 @@ use App\Models\UjianPeserta;
 use App\Models\UjianSoal;
 use App\Services\RandomSoalService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 trait ManagesHasilUjianViews
 {
@@ -422,5 +424,121 @@ trait ManagesHasilUjianViews
         $filename = 'laporan-rangkuman-' . str($identity['nama'])->slug() . '-' . str($ujian->nama_ujian)->slug() . '.pdf';
 
         return $request->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
+    }
+
+    /**
+     * Reset hasil ujian peserta pada satu ujian (hapus semua percobaan atau 1 percobaan saja) agar kembali bersih/nol.
+     */
+    protected function executeResetPeserta(
+        Request $request,
+        Ujian $ujian,
+        UjianPeserta $peserta,
+        string $routePrefix
+    ): RedirectResponse {
+        abort_unless($peserta->ujian_id === $ujian->id, 404);
+
+        $scope = $request->input('scope', 'all') === 'attempt' ? 'attempt' : 'all';
+        $identity = $this->resolvePesertaIdentity($peserta);
+        $nama = $identity['nama'];
+
+        $pesertaOfflineId = $peserta->peserta_offline_id;
+        $userId = $peserta->user_id;
+
+        DB::transaction(function () use ($ujian, $peserta, $scope, $pesertaOfflineId, $userId): void {
+            if ($scope === 'attempt') {
+                $targetAttemptIds = [$peserta->id];
+            } else {
+                $targetAttemptIds = $ujian->peserta()
+                    ->where(function ($query) use ($peserta, $pesertaOfflineId, $userId): void {
+                        if ($pesertaOfflineId) {
+                            $query->where('peserta_offline_id', $pesertaOfflineId);
+                        } elseif ($userId) {
+                            $query->where('user_id', $userId);
+                        } else {
+                            $query->where('id', $peserta->id);
+                        }
+                    })
+                    ->pluck('id')
+                    ->all();
+            }
+
+            if (empty($targetAttemptIds)) {
+                return;
+            }
+
+            DB::table('panritta_ujian_jawaban')->whereIn('ujian_peserta_id', $targetAttemptIds)->delete();
+            DB::table('panritta_ujian_peserta_kategori')->whereIn('ujian_peserta_id', $targetAttemptIds)->delete();
+            DB::table('panritta_time_extensions')->whereIn('ujian_peserta_id', $targetAttemptIds)->delete();
+
+            UjianPeserta::whereIn('id', $targetAttemptIds)->delete();
+
+            if ($pesertaOfflineId) {
+                $remainingLatestId = $ujian->peserta()
+                    ->where('peserta_offline_id', $pesertaOfflineId)
+                    ->max('id');
+
+                DB::table('panritta_ujian_peserta_offline')
+                    ->where('ujian_id', $ujian->id)
+                    ->where('peserta_offline_id', $pesertaOfflineId)
+                    ->update([
+                        'ujian_peserta_id' => $remainingLatestId ?: null,
+                        'updated_at' => now(),
+                    ]);
+
+                DB::table('panritta_peserta_offline')
+                    ->where('id', $pesertaOfflineId)
+                    ->whereIn('ujian_peserta_id', $targetAttemptIds)
+                    ->update([
+                        'ujian_peserta_id' => $remainingLatestId ?: null,
+                        'updated_at' => now(),
+                    ]);
+
+                if (! $remainingLatestId) {
+                    DB::table('offline_participant_sessions')
+                        ->where('peserta_offline_id', $pesertaOfflineId)
+                        ->where('ujian_id', $ujian->id)
+                        ->where('status', '!=', 'logout')
+                        ->update([
+                            'status' => 'logout',
+                            'logout_at' => now(),
+                            'logout_reason' => 'Hasil ujian direset oleh admin/pengawas',
+                            'updated_at' => now(),
+                        ]);
+                }
+            }
+        });
+
+        $message = $scope === 'attempt'
+            ? "Percobaan ujian milik {$nama} berhasil dihapus / direset."
+            : "Hasil ujian {$nama} pada ujian ini berhasil direset ke kondisi awal (nol / belum mengerjakan).";
+
+        if ($request->input('redirect_to') === 'riwayat') {
+            $remainingLatest = $ujian->peserta()
+                ->where(function ($query) use ($pesertaOfflineId, $userId): void {
+                    if ($pesertaOfflineId) {
+                        $query->where('peserta_offline_id', $pesertaOfflineId);
+                    } elseif ($userId) {
+                        $query->where('user_id', $userId);
+                    }
+                })
+                ->latest('id')
+                ->first();
+
+            if ($remainingLatest) {
+                return redirect()
+                    ->route($routePrefix . '.hasil-ujian.peserta-riwayat', ['ujian' => $ujian, 'peserta' => $remainingLatest->id])
+                    ->with('success', $message);
+            }
+
+            $fallbackRoute = $routePrefix === 'superadmin'
+                ? 'superadmin.hasil-ujian.final-score'
+                : 'pengawas.hasil-ujian.show';
+
+            return redirect()
+                ->route($fallbackRoute, $ujian)
+                ->with('success', $message);
+        }
+
+        return back()->with('success', $message);
     }
 }

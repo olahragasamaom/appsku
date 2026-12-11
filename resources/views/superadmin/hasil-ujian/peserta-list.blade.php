@@ -82,17 +82,45 @@
                             </td>
                             <td class="px-6 py-4 text-center">
                                 @if($p['status'] === 'selesai')
-                                    <a href="{{ route('superadmin.hasil-ujian.peserta-riwayat', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" class="btn btn-primary btn-sm inline-flex items-center gap-1">
-                                        Detail
-                                    </a>
+                                    <div class="flex items-center justify-center gap-2 flex-wrap">
+                                        <a href="{{ route('superadmin.hasil-ujian.peserta-riwayat', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" class="btn btn-primary btn-sm inline-flex items-center gap-1">
+                                            Detail
+                                        </a>
+                                        <form action="{{ route('superadmin.hasil-ujian.peserta-reset', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}"
+                                              method="POST"
+                                              class="inline"
+                                              onsubmit="return confirm('Reset semua hasil ujian {{ addslashes($p['nama_peserta']) }} pada ujian ini ke nol / belum mengerjakan?')">
+                                            @csrf
+                                            <input type="hidden" name="scope" value="all">
+                                            <button type="submit"
+                                                    class="btn btn-sm inline-flex items-center gap-1"
+                                                    style="background-color: #fff1f2; color: #be123c; border: 1px solid #fecdd3;">
+                                                Reset
+                                            </button>
+                                        </form>
+                                    </div>
                                 @elseif($p['status'] === 'sedang_ujian')
-                                    <form action="{{ route('superadmin.hasil-ujian.force-finalize', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" method="POST" class="inline">
-                                        @csrf
-                                        <button type="submit" class="text-warning-600 text-sm hover:underline font-medium"
-                                                onclick="return confirm('Yakin ingin finalisasi ujian peserta ini? Jawaban yang sudah tersimpan akan dihitung sebagai hasil akhir.')">
-                                            Finalisasi Paksa
-                                        </button>
-                                    </form>
+                                    <div class="flex items-center justify-center gap-2 flex-wrap">
+                                        <form action="{{ route('superadmin.hasil-ujian.force-finalize', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" class="text-warning-600 text-sm hover:underline font-medium"
+                                                    onclick="return confirm('Yakin ingin finalisasi ujian peserta ini? Jawaban yang sudah tersimpan akan dihitung sebagai hasil akhir.')">
+                                                Finalisasi Paksa
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('superadmin.hasil-ujian.peserta-reset', ['ujian' => $ujian, 'peserta' => $p['attempt']->id]) }}"
+                                              method="POST"
+                                              class="inline"
+                                              onsubmit="return confirm('Reset ujian yang sedang dikerjakan {{ addslashes($p['nama_peserta']) }}? Sesi & jawaban uji coba akan dihapus hingga kembali nol / belum mengerjakan.')">
+                                            @csrf
+                                            <input type="hidden" name="scope" value="all">
+                                            <button type="submit"
+                                                    class="btn btn-sm inline-flex items-center gap-1"
+                                                    style="background-color: #fff1f2; color: #be123c; border: 1px solid #fecdd3;">
+                                                Reset
+                                            </button>
+                                        </form>
+                                    </div>
                                 @else
                                     <span class="text-secondary-400 text-sm">-</span>
                                 @endif

@@ -224,29 +224,40 @@ class HasilUjianController extends Controller
      */
     public function pesertaList(Ujian $ujian): View
     {
-        // Peserta offline yang terdaftar
+        $attemptsByOfflineId = $ujian->peserta()
+            ->whereNotNull('peserta_offline_id')
+            ->with('jawaban')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('peserta_offline_id')
+            ->map->first();
+
+        // Peserta offline yang terdaftar pada ujian ini
         $pesertaOfflineList = $ujian->pesertaOffline()
-            ->with(['ujianPeserta' => function ($q) use ($ujian) {
-                $q->where('ujian_id', $ujian->id);
-            }])
             ->orderBy('nomor_peserta')
             ->get()
-            ->map(function ($peserta) {
-                $attempt = $peserta->ujianPeserta;
+            ->map(function ($peserta) use ($attemptsByOfflineId) {
+                $attempt = $attemptsByOfflineId->get($peserta->id);
 
                 $status = 'belum_ujian';
                 $statusLabel = 'Belum Ujian';
                 $statusColor = 'secondary';
+                $totalNilai = null;
+                $lulus = null;
 
                 if ($attempt) {
                     if ($attempt->status === 'selesai') {
                         $status = 'selesai';
                         $statusLabel = 'Selesai';
                         $statusColor = 'success';
+                        $totalNilai = $attempt->total_nilai;
+                        $lulus = $this->computeAttemptLulus($attempt);
                     } elseif ($attempt->status === 'sedang_ujian') {
                         $status = 'sedang_ujian';
                         $statusLabel = 'Sedang Ujian';
                         $statusColor = 'warning';
+                        $liveNilai = (float) $attempt->jawaban->sum('nilai');
+                        $totalNilai = $liveNilai > 0 ? $liveNilai : ($attempt->total_nilai ?? 0);
                     }
                 }
 
@@ -261,8 +272,8 @@ class HasilUjianController extends Controller
                     'status_color' => $statusColor,
                     'waktu_mulai' => $attempt?->waktu_mulai,
                     'waktu_selesai' => $attempt?->waktu_selesai,
-                    'total_nilai' => $attempt?->total_nilai,
-                    'lulus' => $attempt?->lulus,
+                    'total_nilai' => $totalNilai,
+                    'lulus' => $lulus,
                 ];
             });
 
@@ -332,6 +343,14 @@ class HasilUjianController extends Controller
             'superadmin.hasil-ujian.review-peserta',
             $this->buildReviewPesertaData($ujian, $peserta, 'superadmin', 'superadmin.layouts.app')
         );
+    }
+
+    /**
+     * Reset hasil ujian peserta (hapus semua percobaan atau 1 percobaan saja) agar kembali nol / belum mengerjakan.
+     */
+    public function resetPeserta(Request $request, Ujian $ujian, UjianPeserta $peserta): RedirectResponse
+    {
+        return $this->executeResetPeserta($request, $ujian, $peserta, 'superadmin');
     }
 
     /**

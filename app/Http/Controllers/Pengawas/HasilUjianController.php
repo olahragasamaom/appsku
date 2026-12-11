@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use App\Services\Ujian\UjianScoringService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -104,6 +105,14 @@ class HasilUjianController extends Controller
             'superadmin.hasil-ujian.review-peserta',
             $this->buildReviewPesertaData($ujian, $peserta, 'pengawas', 'pengawas.layouts.app')
         );
+    }
+
+    /**
+     * Reset hasil ujian peserta pada ujian ini agar kembali nol / belum mengerjakan.
+     */
+    public function resetPeserta(Request $request, Ujian $ujian, UjianPeserta $peserta): RedirectResponse
+    {
+        return $this->executeResetPeserta($request, $ujian, $peserta, 'pengawas');
     }
 
     /**

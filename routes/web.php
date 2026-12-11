@@ -666,6 +666,7 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
             Route::get('/{ujian}/peserta/{peserta}/riwayat/pdf', [HasilUjianController::class, 'exportRiwayatPdf'])->name('peserta-riwayat-pdf');
             Route::get('/{ujian}/peserta/{peserta}/hasil', [HasilUjianController::class, 'detailHasilPeserta'])->name('peserta-hasil');
             Route::get('/{ujian}/peserta/{peserta}/hasil/pdf', [HasilUjianController::class, 'exportHasilPdf'])->name('peserta-hasil-pdf');
+            Route::post('/{ujian}/peserta/{peserta}/reset', [HasilUjianController::class, 'resetPeserta'])->name('peserta-reset');
             Route::get('/{ujian}/peserta/{peserta}/review', [HasilUjianController::class, 'reviewPeserta'])->name('review-peserta');
             Route::post('/{ujian}/peserta/{peserta}/force-finalize', [HasilUjianController::class, 'forceFinalize'])->name('force-finalize');
             Route::get('/{ujian}/management', [HasilUjianController::class, 'management'])->name('management');
@@ -976,6 +977,7 @@ Route::prefix('pengawas')->name('pengawas.')->group(function () {
         Route::get('hasil-ujian/{ujian}/peserta/{peserta}/riwayat/pdf', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'exportRiwayatPdf'])->name('hasil-ujian.peserta-riwayat-pdf');
         Route::get('hasil-ujian/{ujian}/peserta/{peserta}/hasil', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'detailHasilPeserta'])->name('hasil-ujian.peserta-hasil');
         Route::get('hasil-ujian/{ujian}/peserta/{peserta}/hasil/pdf', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'exportHasilPdf'])->name('hasil-ujian.peserta-hasil-pdf');
+        Route::post('hasil-ujian/{ujian}/peserta/{peserta}/reset', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'resetPeserta'])->name('hasil-ujian.peserta-reset');
         Route::get('hasil-ujian/{ujian}/peserta/{peserta}/review', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'reviewPeserta'])->name('hasil-ujian.review-peserta');
         Route::get('hasil-ujian/{ujian}/peserta/{pesertaUjian}', [App\Http\Controllers\Pengawas\HasilUjianController::class, 'showPeserta'])->name('hasil-ujian.peserta.show');
 
