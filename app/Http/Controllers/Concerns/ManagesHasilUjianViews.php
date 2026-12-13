@@ -6,6 +6,7 @@ use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use App\Models\UjianSoal;
 use App\Services\RandomSoalService;
+use App\Services\Ujian\AttemptService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,15 @@ use Illuminate\Support\Facades\DB;
 
 trait ManagesHasilUjianViews
 {
+    /**
+     * Finalisasi otomatis attempt `sedang_ujian` yang telah melewati batas waktu
+     * maupun batas toleransi 2 jam setelah mulai ujian.
+     */
+    protected function autoFinalizeExpired(?Ujian $ujian = null): int
+    {
+        return app(AttemptService::class)->autoSubmitExpired($ujian);
+    }
+
     /**
      * Identitas peserta (online atau offline) untuk tampilan hasil ujian.
      *

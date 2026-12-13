@@ -473,6 +473,28 @@ class UjianScoringService
     }
 
     /**
+     * Sama seperti rankFirstAttemptOnly(), namun mengembalikan koleksi model Eloquent UjianPeserta
+     * lengkap dengan relasi user & pesertaOffline untuk tampilan peringkat/leaderboard.
+     */
+    public function rankFirstAttemptModels(Ujian $ujian): Collection
+    {
+        $rows = $this->rankFirstAttemptOnly($ujian);
+
+        if ($rows->isEmpty()) {
+            return collect();
+        }
+
+        $models = UjianPeserta::with(['user', 'pesertaOffline'])
+            ->whereIn('id', $rows->pluck('id'))
+            ->get()
+            ->keyBy('id');
+
+        return $rows->map(fn (object $row): ?UjianPeserta => $models->get((int) $row->id))
+            ->filter()
+            ->values();
+    }
+
+    /**
      * Calculate ranking position for first attempt.
      * Only includes participants with status 'selesai' on their first attempt.
      *

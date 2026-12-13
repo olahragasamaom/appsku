@@ -1,7 +1,7 @@
 @extends('layouts.guest')
 
-@section('title', 'Syarat dan Ketentuan - Panritta')
-@section('description', 'Syarat dan Ketentuan penggunaan layanan Panritta.')
+@section('title', 'Syarat dan Ketentuan - Panrita')
+@section('description', 'Syarat dan Ketentuan penggunaan layanan Panrita.')
 
 @section('content')
     @include('components.navbar')

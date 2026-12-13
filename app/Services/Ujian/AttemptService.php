@@ -88,45 +88,101 @@ class AttemptService
     }
 
     /**
-     * Auto-submit every attempt past its snapshot deadline (AD-10 / C-AU-6)
-     * OR yang sudah inactive terlalu lama (default 4 jam) tanpa aktivitas.
+     * Auto-submit every attempt past its deadline OR past the 2-hour tolerance after start.
      *
-     * Dua kondisi auto-finalize:
-     * 1. batas_waktu sudah lewat (deadline normal)
-     * 2. last_activity_at > inactivity_timeout_minutes (laptop mati, lupa, dll)
+     * Kondisi auto-finalize:
+     * 1. batas_waktu sudah lewat (ketika tidak sedang di-pause)
+     * 2. waktu_mulai sudah melewati batas toleransi (default 2 jam / 120 menit setelah mulai ujian,
+     *    atau sesuai durasi_ujian bila durasi ujian > 120 menit)
+     * 3. last_activity_at melewati inactivity_timeout_minutes (default 120 menit)
      */
-    public function autoSubmitExpired(): void
+    public function autoSubmitExpired(?Ujian $ujian = null): int
     {
-        $inactivityMinutes = (int) config('ujian.inactivity_timeout_minutes', 240);
-        $inactivityThreshold = now()->subMinutes($inactivityMinutes);
+        $now = now();
+        $inactivityMinutes = (int) config('ujian.inactivity_timeout_minutes', 120);
+        $toleranceMinutes = (int) config('ujian.max_tolerance_after_start_minutes', 120);
+        $inactivityThreshold = $now->copy()->subMinutes($inactivityMinutes);
+        $toleranceThreshold = $now->copy()->subMinutes($toleranceMinutes);
 
-        UjianPeserta::query()
+        $candidates = UjianPeserta::query()
+            ->with('ujian')
+            ->when($ujian !== null, fn ($q) => $q->where('ujian_id', $ujian->id))
             ->where('status', 'sedang_ujian')
-            ->where(function ($query) use ($inactivityThreshold) {
-                // Kondisi 1: batas_waktu lewat
-                $query->where(function ($q) {
-                    $q->whereNotNull('batas_waktu')
-                        ->where('batas_waktu', '<=', now());
+            ->where(function ($query) use ($now, $inactivityThreshold, $toleranceThreshold) {
+                // Kondisi 1: batas_waktu lewat (tidak paused)
+                $query->where(function ($q) use ($now) {
+                    $q->where('is_paused', false)
+                        ->whereNotNull('batas_waktu')
+                        ->where('batas_waktu', '<=', $now);
                 });
 
-                // Kondisi 2: inactive terlalu lama (last_activity_at < threshold)
-                // Fallback ke waktu_mulai jika last_activity_at belum pernah di-update
+                // Kondisi 2: melewati batas toleransi sejak waktu_mulai (default 2 jam)
+                $query->orWhere(function ($q) use ($toleranceThreshold) {
+                    $q->whereNotNull('waktu_mulai')
+                        ->where('waktu_mulai', '<=', $toleranceThreshold);
+                });
+
+                // Kondisi 3: inactive terlalu lama (last_activity_at <= threshold)
                 $query->orWhere(function ($q) use ($inactivityThreshold) {
-                    $q->where(function ($sub) use ($inactivityThreshold) {
-                        $sub->whereNotNull('last_activity_at')
-                            ->where('last_activity_at', '<=', $inactivityThreshold);
-                    })->orWhere(function ($sub) use ($inactivityThreshold) {
-                        $sub->whereNull('last_activity_at')
-                            ->whereNotNull('waktu_mulai')
-                            ->where('waktu_mulai', '<=', $inactivityThreshold);
-                    });
+                    $q->where('is_paused', false)
+                        ->whereNotNull('last_activity_at')
+                        ->where('last_activity_at', '<=', $inactivityThreshold);
                 });
             })
-            ->get()
-            ->each(function (UjianPeserta $peserta): void {
-                $peserta->forceFill(['auto_submitted' => true])->save();
-                $this->submit($peserta);
-            });
+            ->get();
+
+        $finalizedCount = 0;
+
+        foreach ($candidates as $peserta) {
+            $durasiUjian = (int) ($peserta->ujian?->durasi_ujian ?? 0);
+            $effectiveWindowMinutes = max($toleranceMinutes, $durasiUjian);
+
+            $deadlineByStart = $peserta->waktu_mulai?->copy()->addMinutes($effectiveWindowMinutes);
+            $normalDeadlinePassed = ! $peserta->is_paused
+                && $peserta->batas_waktu !== null
+                && $peserta->batas_waktu->lte($now);
+            $tolerancePassed = $deadlineByStart !== null && $deadlineByStart->lte($now);
+            $inactivityPassed = ! $peserta->is_paused
+                && $peserta->last_activity_at !== null
+                && $peserta->last_activity_at->lte($inactivityThreshold);
+
+            if (! $normalDeadlinePassed && ! $tolerancePassed && ! $inactivityPassed) {
+                continue;
+            }
+
+            // Pilih waktu_selesai yang realistis (tidak melampaui waktu batas/toleransi jika server sempat mati lama)
+            $waktuSelesai = $now;
+            if ($normalDeadlinePassed && $peserta->batas_waktu->lt($now)) {
+                $waktuSelesai = $peserta->batas_waktu;
+            } elseif ($tolerancePassed && $deadlineByStart->lt($now)) {
+                $waktuSelesai = $deadlineByStart;
+            }
+
+            $peserta->forceFill([
+                'auto_submitted' => true,
+                'is_paused' => false,
+                'waktu_selesai' => $peserta->waktu_selesai ?? $waktuSelesai,
+            ])->save();
+
+            $this->submit($peserta);
+
+            if ($peserta->peserta_offline_id) {
+                DB::table('offline_participant_sessions')
+                    ->where('peserta_offline_id', $peserta->peserta_offline_id)
+                    ->where('ujian_id', $peserta->ujian_id)
+                    ->where('status', '!=', 'logout')
+                    ->update([
+                        'status' => 'logout',
+                        'logout_at' => $now,
+                        'logout_reason' => 'Otomatis selesai (melewati batas waktu / toleransi ujian)',
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            $finalizedCount++;
+        }
+
+        return $finalizedCount;
     }
 
     /**

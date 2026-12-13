@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Dashboard') - Panritta Superadmin</title>
+    <title>@yield('title', 'Dashboard') - Panrita Superadmin</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,7 +58,7 @@
                 <a href="{{ route('superadmin.dashboard') }}"
                    class="flex items-center gap-3 text-decoration-none min-w-0"
                    :class="sidebarCollapsed ? 'lg:justify-center lg:w-full' : ''"
-                   title="Panritta Superadmin">
+                   title="Panrita Superadmin">
                     <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg style="width: 24px; height: 24px;" fill="none" stroke="white" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -522,7 +522,7 @@
 
             {{-- Footer --}}
             <footer class="py-4 px-6 text-center text-sm text-slate-500 border-t border-slate-200 bg-white">
-                &copy; {{ date('Y') }} Panritta Superadmin Panel. All rights reserved.
+                &copy; {{ date('Y') }} Panrita Superadmin Panel. All rights reserved.
             </footer>
         </div>
     </div>

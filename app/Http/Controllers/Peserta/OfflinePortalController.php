@@ -83,6 +83,8 @@ class OfflinePortalController extends Controller
 
     public function exams(Request $request): View
     {
+        app(\App\Services\Ujian\AttemptService::class)->autoSubmitExpired();
+
         $pesertaId = $request->session()->get('offline_peserta_id');
 
         if (! $pesertaId) {

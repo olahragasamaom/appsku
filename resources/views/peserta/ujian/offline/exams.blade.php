@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar Ujian - Panritta</title>
+    <title>Daftar Ujian - Panrita</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
     <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
         <div class="flex items-center gap-2">
             <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-600 to-primary-800 flex items-center justify-center text-white font-bold text-lg shadow-sm">P</div>
-            <span class="font-bold text-slate-800">Panritta<span class="text-primary-600">.</span></span>
+            <span class="font-bold text-slate-800">Panrita<span class="text-primary-600">.</span></span>
         </div>
         <div class="flex items-center gap-3">
             <span class="text-sm text-slate-600 hidden sm:inline">{{ $peserta->nama_peserta }}</span>
@@ -197,15 +197,15 @@
 
 <!-- Modal Konfirmasi Ujian -->
 <div id="examWarningModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-lg max-w-lg w-full flex flex-col h-[90vh] max-h-[90vh]">
+    <div class="bg-white rounded-xl shadow-lg max-w-2xl w-full flex flex-col max-h-[92vh]">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-primary-600 to-primary-800 px-6 py-8 text-white flex-shrink-0">
-            <h2 class="text-2xl font-bold mb-2">Peraturan Ujian</h2>
-            <p class="text-primary-100" id="modalUjianNama"></p>
+        <div class="bg-gradient-to-r from-primary-600 to-primary-800 px-6 py-4 text-white flex-shrink-0 rounded-t-xl">
+            <h2 class="text-xl font-bold mb-1">Peraturan Ujian</h2>
+            <p class="text-primary-100 text-sm" id="modalUjianNama"></p>
         </div>
 
         <!-- Content (Scrollable) -->
-        <div class="px-4 py-6 space-y-4 overflow-y-auto flex-1">
+        <div class="px-6 py-4 space-y-3 overflow-y-auto flex-1">
             <div class="space-y-4">
                 <div class="flex gap-3">
                     <div class="flex-shrink-0 mt-0.5">

@@ -276,7 +276,7 @@
 
         {{-- Footer Dokumen --}}
         <footer class="mt-10 pt-4 border-t border-slate-200 text-center text-xs text-slate-400">
-            Dokumen ini dicetak otomatis dari Sistem Ujian Panritta pada {{ now()->translatedFormat('d F Y, H:i') }}.
+            Dokumen ini dicetak otomatis dari Sistem Ujian Panrita pada {{ now()->translatedFormat('d F Y, H:i') }}.
         </footer>
     </main>
 </body>

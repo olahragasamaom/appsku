@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar Peserta - Panritta</title>
+    <title>Daftar Peserta - Panrita</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -22,7 +22,7 @@
             <div>
                 <a href="{{ url('/') }}" class="flex items-center gap-3">
                     <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-white text-2xl font-extrabold">P</div>
-                    <span class="text-2xl font-bold text-white">Panritta</span>
+                    <span class="text-2xl font-bold text-white">Panrita</span>
                 </a>
             </div>
 
@@ -65,7 +65,7 @@
             </div>
 
             <div class="text-primary-300 text-sm">
-                &copy; {{ date('Y') }} Panritta CPNS. All rights reserved.
+                &copy; {{ date('Y') }} Panrita CPNS. All rights reserved.
             </div>
         </div>
     </div>
@@ -77,7 +77,7 @@
             <div class="lg:hidden mb-8 text-center">
                 <a href="{{ url('/') }}" class="inline-flex items-center gap-2">
                     <div class="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center text-white font-extrabold text-lg">P</div>
-                    <span class="text-xl font-bold text-secondary-900">Panritta</span>
+                    <span class="text-xl font-bold text-secondary-900">Panrita</span>
                 </a>
             </div>
 

@@ -1,10 +1,10 @@
 @extends('layouts.guest')
 
-@section('title', 'Panritta - Platform Simulasi & Tryout CAT CPNS Terbaik')
+@section('title', 'Panrita - Platform Simulasi & Tryout CAT CPNS Terbaik')
 @section('description', 'Belajar, tryout, dan persiapkan diri lulus CPNS/Sekolah Kedinasan dengan platform simulasi CAT (Computer Assisted Test) yang dirancang 100% mirip dengan aslinya.')
-@section('keywords', 'tryout cpns, simulasi cat bkn, bimbel cpns, sekolah kedinasan, soal skd, soal skb, passing grade cpns, panritta')
+@section('keywords', 'tryout cpns, simulasi cat bkn, bimbel cpns, sekolah kedinasan, soal skd, soal skb, passing grade cpns, panrita')
 
-@section('og_title', 'Panritta - Simulasi CAT CPNS & Kedinasan')
+@section('og_title', 'Panrita - Simulasi CAT CPNS & Kedinasan')
 @section('og_description', 'Raih NIP impianmu dengan simulasi ujian CAT persis aslinya. Pembahasan lengkap, perankingan real-time, dan analitik kelulusan.')
 
 @section('content')
@@ -14,7 +14,7 @@
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-600 to-primary-800 flex items-center justify-center text-white font-bold text-lg shadow-sm">P</div>
-                    <span class="font-extrabold text-xl tracking-tight text-slate-900">Panritta<span class="text-primary-600">.</span></span>
+                    <span class="font-extrabold text-xl tracking-tight text-slate-900">Panrita<span class="text-primary-600">.</span></span>
                 </div>
                 
                 <div class="hidden md:flex items-center gap-8">
@@ -59,7 +59,7 @@
                         Lulus CPNS Lebih Mudah dengan <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-secondary-600">Simulasi CAT Asli</span>
                     </h1>
                     <p class="text-lg text-slate-600 mb-8 leading-relaxed">
-                        Rasakan pengalaman ujian yang sebenarnya sebelum hari H. Platform Panritta dirancang 100% mirip dengan sistem CAT BKN. Lengkap dengan perankingan nasional, pembahasan mendalam, dan statistik kelulusan.
+                        Rasakan pengalaman ujian yang sebenarnya sebelum hari H. Platform Panrita dirancang 100% mirip dengan sistem CAT BKN. Lengkap dengan perankingan nasional, pembahasan mendalam, dan statistik kelulusan.
                     </p>
                     <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                         <a href="{{ route('peserta.register') }}" class="btn btn-primary px-8 py-4 text-base font-semibold w-full sm:w-auto shadow-xl shadow-primary-500/20 hover:-translate-y-0.5 transition-all">
@@ -128,7 +128,7 @@
     <section id="fitur" class="py-20 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-16">
-                <h2 class="text-3xl font-bold text-slate-900 mb-4">Mengapa Memilih Panritta?</h2>
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">Mengapa Memilih Panrita?</h2>
                 <p class="text-lg text-slate-600">Sistem kami dibangun secara spesifik untuk mereplikasi tekanan, format, dan sistem penilaian ujian CPNS & Kedinasan sesungguhnya.</p>
             </div>
 
@@ -257,7 +257,7 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
             <h2 class="text-3xl font-bold text-white mb-6">Siap Menjadi ASN Tahun Ini?</h2>
             <p class="text-lg text-primary-100 mb-8 max-w-2xl mx-auto">
-                Jangan biarkan persaingan menyingkirkan mimpimu. Mulai asah kemampuanmu dengan ribuan soal prediksi akurat di Panritta.
+                Jangan biarkan persaingan menyingkirkan mimpimu. Mulai asah kemampuanmu dengan ribuan soal prediksi akurat di Panrita.
             </p>
             <a href="{{ route('peserta.register') }}" class="btn bg-white text-primary-800 hover:bg-slate-50 border-none px-8 py-4 text-lg font-bold shadow-xl shadow-black/10 hover:-translate-y-0.5 transition-all">
                 Buat Akun Sekarang
@@ -272,7 +272,7 @@
                 <div class="col-span-1 md:col-span-2">
                     <div class="flex items-center gap-2 mb-4">
                         <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold text-lg">P</div>
-                        <span class="font-extrabold text-xl tracking-tight text-white">Panritta<span class="text-primary-500">.</span></span>
+                        <span class="font-extrabold text-xl tracking-tight text-white">Panrita<span class="text-primary-500">.</span></span>
                     </div>
                     <p class="text-slate-400 leading-relaxed max-w-sm">
                         Lembaga Bimbingan Belajar CPNS & Kedinasan terpercaya. Kami memadukan materi berkualitas tinggi dengan platform teknologi mutakhir untuk memaksimalkan peluang kelulusan Anda.
@@ -296,7 +296,7 @@
             </div>
             <div class="pt-8 border-t border-slate-800 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4">
                 <p class="text-slate-500 text-sm">
-                    &copy; {{ date('Y') }} Panritta CPNS. Hak Cipta Dilindungi.
+                    &copy; {{ date('Y') }} Panrita CPNS. Hak Cipta Dilindungi.
                 </p>
             </div>
         </div>

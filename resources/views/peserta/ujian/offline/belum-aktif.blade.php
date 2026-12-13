@@ -40,7 +40,7 @@
         </div>
 
         <p class="mt-6 text-center text-slate-400 text-sm">
-            &copy; {{ date('Y') }} Panritta CPNS
+            &copy; {{ date('Y') }} Panrita CPNS
         </p>
     </div>
 </body>

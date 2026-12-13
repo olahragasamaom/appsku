@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard Ujian Offline - Panritta</title>
+    <title>Dashboard Ujian Offline - Panrita</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
     <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
         <div class="flex items-center gap-2">
             <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-600 to-primary-800 flex items-center justify-center text-white font-bold text-lg shadow-sm">P</div>
-            <span class="font-bold text-slate-800">Panritta<span class="text-primary-600">.</span></span>
+            <span class="font-bold text-slate-800">Panrita<span class="text-primary-600">.</span></span>
         </div>
         <div class="flex items-center gap-3">
             <span class="text-sm text-slate-600 hidden sm:inline">{{ $pesertaOffline->nama_peserta }}</span>

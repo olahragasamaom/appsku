@@ -25,6 +25,8 @@ class HasilUjianController extends Controller
      */
     public function index(): View
     {
+        $this->autoFinalizeExpired();
+
         $ujians = Ujian::where('status', 'aktif')
             ->orderByDesc('created_at')
             ->get()
@@ -45,6 +47,8 @@ class HasilUjianController extends Controller
      */
     public function show(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         $ranking = $this->buildFirstAttemptRanking($ujian);
 
         return view('pengawas.hasil-ujian.show', compact('ujian', 'ranking'));

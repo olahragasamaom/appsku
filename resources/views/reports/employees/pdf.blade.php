@@ -141,7 +141,7 @@
     </table>
 
     <div class="footer">
-        <p>Dokumen ini digenerate secara otomatis oleh sistem Panritta</p>
+        <p>Dokumen ini digenerate secara otomatis oleh sistem Panrita</p>
     </div>
 </body>
 </html>

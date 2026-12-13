@@ -148,7 +148,7 @@
             <tr>
                 <td>
                     <p class="header-title">RANGKUMAN PERKEMBANGAN HASIL UJIAN PESERTA</p>
-                    <p class="header-subtitle">LKP Panritta &middot; Laporan Kumulatif untuk Orang Tua / Wali Peserta</p>
+                    <p class="header-subtitle">LKP Panrita &middot; Laporan Kumulatif untuk Orang Tua / Wali Peserta</p>
                 </td>
                 <td style="text-align: right; vertical-align: top;">
                     <span class="doc-badge">RANGKUMAN {{ $rekap['total_percobaan'] }} PERCOBAAN</span>
@@ -306,7 +306,7 @@
     </table>
 
     <div class="footer-note">
-        Dokumen ini dicetak secara otomatis dari Sistem Evaluasi Ujian Panritta.
+        Dokumen ini dicetak secara otomatis dari Sistem Evaluasi Ujian Panrita.
     </div>
 </body>
 </html>

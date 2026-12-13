@@ -6,6 +6,7 @@ use App\Exports\UjianRankingExport;
 use App\Http\Controllers\Controller;
 use App\Models\Ujian;
 use App\Models\UjianSoal;
+use App\Services\Ujian\AttemptService;
 use App\Services\Ujian\UjianScoringService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -22,11 +23,15 @@ class UjianMonitoringController extends Controller
 
     public function liveScoring(Ujian $ujian): View
     {
+        app(AttemptService::class)->autoSubmitExpired($ujian);
+
         return view('superadmin.ujian.monitoring.live', compact('ujian'));
     }
 
     public function liveData(Ujian $ujian): JsonResponse
     {
+        app(AttemptService::class)->autoSubmitExpired($ujian);
+
         // Calculate passing grade with priority logic
         $totalPassingGrade = (float) $ujian->ujianJenisUjians()->sum('passing_grade');
 
@@ -85,6 +90,8 @@ class UjianMonitoringController extends Controller
 
     public function ranking(Ujian $ujian): View
     {
+        app(AttemptService::class)->autoSubmitExpired($ujian);
+
         $ranking = $this->scoring->rank($ujian);
 
         return view('superadmin.ujian.monitoring.ranking', compact('ujian', 'ranking'));

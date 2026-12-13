@@ -9,7 +9,7 @@
         <div class="card mt-4">
             <div class="card-body text-center">
                 <h1 class="text-xl font-bold text-slate-800">Peringkat — {{ $ujian->nama_ujian }}</h1>
-                <p class="text-slate-500 text-sm mt-1">{{ $posisi['total'] }} peserta telah menyelesaikan ujian ini</p>
+                <p class="text-slate-500 text-sm mt-1">{{ $posisi['total'] }} peserta telah menyelesaikan ujian ini &middot; diambil dari hasil ujian pertama</p>
 
                 @if($posisi['rank'])
                     <div class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary-50 border border-primary-100">
@@ -22,7 +22,9 @@
         </div>
 
         @php
-            $isSelfRow = fn ($item) => $item->id === $peserta->id;
+            $isSelfRow = fn ($item) => $item->id === $peserta->id
+                || ($peserta->peserta_offline_id && $item->peserta_offline_id === $peserta->peserta_offline_id)
+                || ($peserta->user_id && $item->user_id === $peserta->user_id);
             $medals = [1 => 'bg-amber-100 text-amber-700 border-amber-200', 2 => 'bg-slate-200 text-slate-700 border-slate-300', 3 => 'bg-orange-100 text-orange-700 border-orange-200'];
         @endphp
 

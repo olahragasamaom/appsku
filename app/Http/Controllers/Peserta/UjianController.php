@@ -477,31 +477,18 @@ class UjianController extends Controller
     public function leaderboard(Request $request, Ujian $ujian): View|RedirectResponse
     {
         // Try offline peserta first
+        $peserta = null;
         if ($request->session()->has('offline_peserta_id')) {
-            $pesertaOfflineId = $request->session()->get('offline_peserta_id');
-            $pesertaOffline = PesertaOffline::with('ujianPeserta')->find($pesertaOfflineId);
-
-            if ($pesertaOffline && $pesertaOffline->ujianPeserta) {
-                $peserta = $pesertaOffline->ujianPeserta;
-
-                if ($peserta->status !== 'selesai') {
-                    return redirect()->route('peserta.offline.exams');
-                }
-
-                if (! $ujian->tampilkan_hasil) {
-                    return redirect()->route('peserta.ujian.hasil', $ujian);
-                }
-
-                $ranking = $this->scoring->rank($ujian);
-                $posisi = $this->scoring->positionOf($peserta);
-                $this->injectLulusStatus($ranking);
-
-                return view('peserta.ujian.leaderboard', compact('ujian', 'peserta', 'ranking', 'posisi'));
-            }
+            $pesertaOfflineId = (int) $request->session()->get('offline_peserta_id');
+            $peserta = UjianPeserta::where('ujian_id', $ujian->id)
+                ->where('peserta_offline_id', $pesertaOfflineId)
+                ->latest('id')
+                ->first();
         }
 
-        // Fallback
-        $peserta = $this->resolvePeserta($request, $ujian);
+        if (! $peserta) {
+            $peserta = $this->resolvePeserta($request, $ujian);
+        }
 
         if ($peserta instanceof RedirectResponse) {
             return $peserta;
@@ -511,14 +498,25 @@ class UjianController extends Controller
             return redirect()->route('peserta.offline.exams');
         }
 
-        abort_unless($peserta->status === 'selesai', 404);
+        if ($peserta->status !== 'selesai') {
+            return $request->session()->has('offline_peserta_id')
+                ? redirect()->route('peserta.offline.exams')
+                : abort(404);
+        }
 
         if (! $ujian->tampilkan_hasil) {
             return redirect()->route('peserta.ujian.hasil', $ujian);
         }
 
-        $ranking = $this->scoring->rank($ujian);
-        $posisi = $this->scoring->positionOf($peserta);
+        // Ambil attempt pertama kali peserta di ujian ini untuk dicocokkan dengan peringkat
+        $firstAttempt = UjianPeserta::where('ujian_id', $ujian->id)
+            ->when($peserta->peserta_offline_id, fn ($q) => $q->where('peserta_offline_id', $peserta->peserta_offline_id))
+            ->when(! $peserta->peserta_offline_id && $peserta->user_id, fn ($q) => $q->where('user_id', $peserta->user_id))
+            ->orderBy('id', 'asc')
+            ->first() ?? $peserta;
+
+        $ranking = $this->scoring->rankFirstAttemptModels($ujian);
+        $posisi = $this->scoring->positionOfFirstAttempt($firstAttempt);
         $this->injectLulusStatus($ranking);
 
         return view('peserta.ujian.leaderboard', compact('ujian', 'peserta', 'ranking', 'posisi'));

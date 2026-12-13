@@ -44,6 +44,8 @@ class HasilUjianController extends Controller
      */
     public function index(): View
     {
+        $this->autoFinalizeExpired();
+
         $now = now();
 
         $ujians = Ujian::where('status', 'aktif')
@@ -84,6 +86,8 @@ class HasilUjianController extends Controller
      */
     public function show(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         $ujian->load(['jenisUjians', 'subJenisUjian']);
         $ujian->loadCount([
             'peserta',
@@ -120,6 +124,8 @@ class HasilUjianController extends Controller
      */
     public function liveScore(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         return view('superadmin.hasil-ujian.live-score', compact('ujian'));
     }
 
@@ -139,6 +145,8 @@ class HasilUjianController extends Controller
      */
     public function finalScore(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         $ranking = $this->buildFirstAttemptRanking($ujian);
         $routePrefix = 'superadmin';
         $layout = 'superadmin.layouts.app';
@@ -166,6 +174,8 @@ class HasilUjianController extends Controller
      */
     public function soalAnalysis(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         $ujianSoals = $ujian->ujianSoals()
             ->with(['soal.subIndikator.subJenisUjian', 'jenisUjian'])
             ->orderBy('urutan')
@@ -224,6 +234,8 @@ class HasilUjianController extends Controller
      */
     public function pesertaList(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         $attemptsByOfflineId = $ujian->peserta()
             ->whereNotNull('peserta_offline_id')
             ->with('jawaban')
@@ -405,36 +417,17 @@ class HasilUjianController extends Controller
      */
     public function management(Ujian $ujian): View
     {
+        $this->autoFinalizeExpired($ujian);
+
         $pesertaSedangUjian = $this->getPesertaSedangUjian($ujian);
 
         return view('superadmin.hasil-ujian.management', compact('ujian', 'pesertaSedangUjian'));
     }
 
-    /**
-     * METHOD: getManagementData()
-     * ===========================
-     * URL Contoh: GET /superadmin/hasil-ujian/{ujian}/management-data (AJAX)
-     *
-     * Keterangan:
-     * API endpoint JSON untuk auto-refresh management page.
-     * Dipanggil setiap 5-10 detik via JavaScript fetch/AJAX.
-     *
-     * Response JSON:
-     * {
-     *   "peserta": [
-     *     { id, nama, sisa_detik, jumlah_jawaban, total_soal, ... },
-     *     ...
-     *   ],
-     *   "timestamp": "2026-11-16T10:30:45Z"
-     * }
-     *
-     * Form: Tidak ada (API only)
-     *
-     * Debug Mode (uncomment untuk trace):
-     * // \Log::info('Management data fetch for ujian '.$ujian->id);
-     */
     public function getManagementData(Ujian $ujian): JsonResponse
     {
+        $this->autoFinalizeExpired($ujian);
+
         $pesertaSedangUjian = $this->getPesertaSedangUjian($ujian);
 
         return response()->json([
