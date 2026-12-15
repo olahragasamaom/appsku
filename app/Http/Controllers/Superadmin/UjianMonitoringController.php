@@ -92,13 +92,16 @@ class UjianMonitoringController extends Controller
     {
         app(AttemptService::class)->autoSubmitExpired($ujian);
 
-        $ranking = $this->scoring->rank($ujian);
+        $ranking = $this->scoring->rankFirstAttemptModels($ujian);
+        $this->scoring->injectSubJenisLulusStatus($ranking);
 
         return view('superadmin.ujian.monitoring.ranking', compact('ujian', 'ranking'));
     }
 
     public function exportRankingExcel(Ujian $ujian): BinaryFileResponse
     {
+        app(AttemptService::class)->autoSubmitExpired($ujian);
+
         return Excel::download(
             new UjianRankingExport($ujian),
             'ranking-'.str($ujian->nama_ujian)->slug().'.xlsx'
@@ -107,7 +110,10 @@ class UjianMonitoringController extends Controller
 
     public function exportRankingPdf(Ujian $ujian): Response
     {
-        $ranking = $this->scoring->rank($ujian);
+        app(AttemptService::class)->autoSubmitExpired($ujian);
+
+        $ranking = $this->scoring->rankFirstAttemptModels($ujian);
+        $this->scoring->injectSubJenisLulusStatus($ranking);
 
         $pdf = Pdf::loadView('superadmin.ujian.monitoring.ranking-pdf', compact('ujian', 'ranking'));
 

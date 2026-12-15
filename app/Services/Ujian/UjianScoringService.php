@@ -495,6 +495,35 @@ class UjianScoringService
     }
 
     /**
+     * Evaluasi status kelulusan aktual berdasarkan passing grade tiap sub-jenis (TWK/TIU/TKP).
+     */
+    public function computeLulusFromSubJenis(UjianPeserta $peserta): bool
+    {
+        $breakdown = $this->breakdownPerSubJenis($peserta);
+
+        if (empty($breakdown)) {
+            return (bool) $peserta->lulus;
+        }
+
+        $hasFailed = collect($breakdown)->contains(fn (array $row): bool => $row['lulus'] === false);
+        $allPassed = collect($breakdown)->every(fn (array $row): bool => $row['lulus'] === true);
+
+        return $allPassed && ! $hasFailed;
+    }
+
+    /**
+     * Inject status lulus aktual berbasis breakdown sub-jenis ke seluruh item ranking.
+     */
+    public function injectSubJenisLulusStatus(Collection $ranking): void
+    {
+        foreach ($ranking as $item) {
+            if ($item instanceof UjianPeserta) {
+                $item->lulus = $this->computeLulusFromSubJenis($item);
+            }
+        }
+    }
+
+    /**
      * Calculate ranking position for first attempt.
      * Only includes participants with status 'selesai' on their first attempt.
      *

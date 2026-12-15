@@ -20,7 +20,7 @@
     <h1>Perankingan Peserta</h1>
     <p class="meta">
         Ujian: {{ $ujian->nama_ujian }}<br>
-        Diurutkan berdasarkan nilai kumulatif tertinggi<br>
+        Peringkat berdasarkan tes pertama peserta (diurutkan dari nilai tertinggi)<br>
         Total Peserta: {{ $ranking->count() }}
     </p>
 
@@ -29,7 +29,7 @@
             <tr>
                 <th class="rank">Rank</th>
                 <th>Nama</th>
-                <th>Username</th>
+                <th>Username / No. Peserta</th>
                 <th class="center">Total Nilai</th>
                 <th class="center">Kelulusan</th>
             </tr>
@@ -38,9 +38,9 @@
             @forelse($ranking as $index => $item)
                 <tr>
                     <td class="rank">{{ $index + 1 }}</td>
-                    <td>{{ $item->user?->name ?? '-' }}</td>
-                    <td>{{ $item->user?->username ?? '-' }}</td>
-                    <td class="center">{{ $item->total_nilai ?? '-' }}</td>
+                    <td>{{ $item->user?->name ?? $item->pesertaOffline?->nama_peserta ?? '-' }}</td>
+                    <td>{{ $item->user?->username ?? $item->user?->email ?? $item->pesertaOffline?->nomor_peserta ?? '-' }}</td>
+                    <td class="center">{{ $item->total_nilai !== null ? number_format((float) $item->total_nilai, 2) : '-' }}</td>
                     <td class="center">
                         @if($item->lulus === true)
                             Lulus

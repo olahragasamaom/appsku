@@ -182,7 +182,7 @@
                 </div>
                 <div class="step">
                     <div class="step-number">3</div>
-                    <div class="step-content">Buka halaman pembayaran di Panritta dan upload bukti yang benar</div>
+                    <div class="step-content">Buka halaman pembayaran di Panrita dan upload bukti yang benar</div>
                 </div>
                 <div class="step">
                     <div class="step-number">4</div>
@@ -195,12 +195,12 @@
             </div>
 
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">Jika Anda memiliki pertanyaan atau kesulitan, silakan hubungi tim support kami:</p>
-            <p style="color: #6b7280; font-size: 14px; margin: 0;">📧 support@panritta.com</p>
+            <p style="color: #6b7280; font-size: 14px; margin: 0;">📧 lkp.panrita@gmail.com</p>
         </div>
 
         <div class="footer">
-            <p><strong>Panritta - Platform Simulasi CAT CPNS</strong></p>
-            <p>© {{ date('Y') }} Panritta. Semua hak dilindungi.</p>
+            <p><strong>Panrita - Platform Simulasi CAT CPNS</strong></p>
+            <p>© {{ date('Y') }} Panrita. Semua hak dilindungi.</p>
         </div>
     </div>
 </body>

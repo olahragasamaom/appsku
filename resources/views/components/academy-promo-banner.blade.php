@@ -9,14 +9,7 @@
                 <p class="text-sm font-medium">
                     <span class="text-amber-400 font-bold">Mau Full Source Code?</span>
                     <span class="text-white/90 ml-1">Dashboard Web + Mobile App Flutter — Join</span>
-                    <a
-                        href="https://jagoflutter.com/academy/Panritta"
-                        target="_blank"
-                        rel="noopener"
-                        class="text-amber-400 hover:text-amber-300 underline underline-offset-2 font-bold ml-1"
-                    >
-                        jagoflutter.com/academy/Panritta
-                    </a>
+                   
                 </p>
             </div>
 
@@ -24,7 +17,7 @@
             <div class="flex items-center gap-2">
                 {{-- Join Academy --}}
                 <a
-                    href="https://jagoflutter.com/academy/Panritta"
+                    href="https://lkppanrita.com"
                     target="_blank"
                     rel="noopener"
                     class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-secondary-900 text-xs font-bold px-3 py-1.5 rounded-full transition-colors shadow-sm"
@@ -36,21 +29,7 @@
                 </a>
 
                 {{-- Download App --}}
-                <a
-                    href="https://play.google.com/store/apps/details?id=com.jagoflutter.Panritta"
-                    target="_blank"
-                    rel="noopener"
-                    class="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full transition-colors"
-                >
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92z" fill="#4285F4"/>
-                        <path d="M14.499 12.707l2.302 2.302-10.937 6.333 8.635-8.635z" fill="#FBBC04"/>
-                        <path d="M5.864 2.658L16.8 9.99l-2.302 2.302-8.634-8.634z" fill="#EA4335"/>
-                        <path d="M17.698 10.509l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491z" fill="#34A853"/>
-                    </svg>
-                    <span class="sm:hidden">Install App</span>
-                    <span class="hidden sm:inline">Install App, Tersedia di Google Play</span>
-                </a>
+                
             </div>
         </div>
     </div>

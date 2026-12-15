@@ -103,7 +103,7 @@
             <p class="greeting">Halo {{ $peserta->name }},</p>
 
             <div class="success-message">
-                <p>Pembayaran Anda telah berhasil diverifikasi oleh tim Panritta. Selamat! Paket Anda sekarang aktif dan siap digunakan.</p>
+                <p>Pembayaran Anda telah berhasil diverifikasi oleh tim Panrita. Selamat! Paket Anda sekarang aktif dan siap digunakan.</p>
             </div>
 
             <h3 style="color: #374151; margin-top: 30px;">Detail Pembayaran</h3>
@@ -151,12 +151,12 @@
                 <a href="{{ route('peserta.dashboard') }}" class="cta-button">Mulai Belajar Sekarang</a>
             </div>
 
-            <p style="color: #6b7280; font-size: 14px;">Jika Anda memiliki pertanyaan, silakan hubungi tim support kami melalui email: support@panritta.com</p>
+            <p style="color: #6b7280; font-size: 14px;">Jika Anda memiliki pertanyaan, silakan hubungi tim support kami melalui email: support@panrita.com</p>
         </div>
 
         <div class="footer">
-            <p><strong>Panritta - Platform Simulasi CAT CPNS</strong></p>
-            <p>© {{ date('Y') }} Panritta. Semua hak dilindungi.</p>
+            <p><strong>Panrita - Platform Simulasi CAT CPNS</strong></p>
+            <p>© {{ date('Y') }} Panrita. Semua hak dilindungi.</p>
         </div>
     </div>
 </body>
